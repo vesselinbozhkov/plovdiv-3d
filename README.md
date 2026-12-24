@@ -65,7 +65,7 @@ Radeon RX 5600 XT, 1920×1080, средно качество, движеща с�
 
 ## Точност и източници
 
-Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите и снимките, по които е направена отсечката на Главната (Mapillary, Wikimedia Commons): [docs/references.md](docs/references.md).
+Какво предстои: [docs/predavane.md](docs/predavane.md). Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите и снимките, по които е направена отсечката на Главната (Mapillary, Wikimedia Commons): [docs/references.md](docs/references.md).
 
 - Сгради, улици, дървета: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)
 - Допълнителни сгради: [Overture Maps](https://overturemaps.org), контури от Microsoft, ODbL
