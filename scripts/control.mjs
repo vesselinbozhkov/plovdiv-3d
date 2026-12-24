@@ -1,0 +1,10 @@
+// Контролни точки за релефа: лазерни височини на земята от ICESat-2 (NASA, ATL08, отворени данни), независими от данните за модела.
+// node scripts/control.mjs make ПАПКА  -> data/control-points.json;  node scripts/control.mjs [стар.dat]  -> отчет, грешка при слаб резултат
+import fs from 'node:fs'; import { project } from './geo.mjs'; import { loadTerrain } from './relief-img.mjs'; const F = 'data/control-points.json';
+if (process.argv[2] === 'make') {
+  const { fromFile } = await import('geotiff'), im = await (await fromFile('data/raw/gedi/egm96.tif')).getImage(), [gx, gy] = im.getOrigin(), [rx, ry] = im.getResolution(), v = (await im.readRasters())[0], gw = im.getWidth(), geoid = (la, lo) => { const u = (lo - gx) / rx - .5, w = (la - gy) / ry - .5, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = (p, r) => v[r * gw + p]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  console.log('геоид при центъра', geoid(42.1475, 24.75).toFixed(2)); const { I } = loadTerrain(), S = [], dir = process.argv[3]; let pass = 0;
+  for (const f of fs.readdirSync(dir).filter(f => /^a8_/.test(f))) { const d = JSON.parse(fs.readFileSync(dir + '/' + f)), [, t, date] = f.match(/a8_(\d+)_([\d-]+)/); let any = 0; for (const s of d.series || []) { const p = s.lat_lon_elev_canopy; for (let i = 0; i < p.length; i++) { const q = p[i], n = p[i + 1] || p[i - 1]; if (!n) continue; const [x, z] = project(q[0], q[1]), [x2, z2] = project(n[0], n[1]), L = Math.hypot(x2 - x, z2 - z); if (L > 150 || x < I.ox + 80 || z < I.oz + 80 || x > I.ox + (I.w - 1) * 2 - 80 || z > I.oz + (I.h - 1) * 2 - 80) continue; any = 1; S.push({ x, z, ux: (x2 - x) / L, uz: (z2 - z) / L, h: q[2] - geoid(q[0], q[1]), strong: s.isStrongBeam, t, date, b: s.beam }); } } pass += any; }
+  // клъстери: точка се приема само ако поне две независими минавания/лъча в 90 м дават близка височина след отчитане на разстоянието; медианата е стойността
+  console.log('минавания над града', pass, 'отсечки', S.length); fs.writeFileSync('data/raw/gedi/icesat-all.json', JSON.stringify(S));
+}

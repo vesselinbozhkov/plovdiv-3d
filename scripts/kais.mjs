@@ -1,0 +1,5 @@
+// Кадастрални сгради и улични имоти в местни метри. Общото отместване спрямо OSM се измерва, не се предполага.
+import fs from 'node:fs'; import { bgs, project } from './geo.mjs';
+export const areaOf = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return a / 2; };
+export const cen = r => { let a = 0, x = 0, z = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const k = r[j][0] * r[i][1] - r[i][0] * r[j][1]; a += k; x += (r[j][0] + r[i][0]) * k; z += (r[j][1] + r[i][1]) * k; } return Math.abs(a) < 1e-9 ? r[0].slice() : [x / 3 / a, z / 3 / a]; };
+export function loadKais(name, box, shift = [0, 0]) { const o = []; for (const [f, c, rs] of JSON.parse(fs.readFileSync(`data/raw/kais/${name}_raw.json`))) { const p = rs.map(r => r.slice(0, -1).map(q => { const [x, z] = project(...bgs(...q)); return [x + shift[0], z + shift[1]]; })), [x, z] = p[0][0]; if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) continue; const q = cen(p[0]); o.push({ f, c, p, x: q[0], z: q[1], a: Math.abs(areaOf(p[0])) }); } return o; }
