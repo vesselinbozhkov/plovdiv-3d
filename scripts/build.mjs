@@ -58,6 +58,7 @@ for (const [id, e] of el) {
   if (t.natural === 'cliff') { cliffs.push(c); continue; }
   if (t.waterway && /river|canal|stream/.test(t.waterway) && !t.tunnel) { if (t.waterway !== 'river') lines.push({ m: 8, w: num(t.width) || 3, c, o: 3 }); continue; }
   if (t.railway && /^(rail|tram|light_rail)$/.test(t.railway) && !t.tunnel) { lines.push({ m: 5, w: 4.5, c, o: 3, rail: 1 }); continue; }
+  if (['w1580647419', 'w1580647420', 'w1580647421', 'w1580647431', 'w1472402636', 'w1472402637'].includes(id)) continue; // огради на платените обекти: отворени, за да се влиза свободно
   if (/^(wall|city_wall|retaining_wall|fence|hedge|guard_rail)$/.test(t.barrier || '') || t.historic === 'citywalls') { walls.push({ c, k: t.barrier === 'fence' || t.barrier === 'guard_rail' ? 1 : t.barrier === 'hedge' ? 2 : t.barrier === 'city_wall' || t.historic === 'citywalls' ? 3 : 0, h: num(t.height) || (t.barrier === 'city_wall' || t.historic === 'citywalls' ? 3 : t.barrier === 'fence' ? 1.5 : t.barrier === 'hedge' ? 1.1 : 1.8) }); continue; }
   if (t.highway && HW[t.highway.replace('_link', '')] && !(t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'building_passage') && !(num(t.layer) < 0) && t.indoor !== 'yes') {
     const cls = t.highway.replace('_link', ''); let w = num(t.width) || (num(t.lanes) ? num(t.lanes) * 3.1 : HW[cls]); if (t.oneway === 'yes' && !t.lanes && !t.width && /primary|secondary|tertiary/.test(cls)) w *= .7; w = Math.min(w, 26);
@@ -82,7 +83,7 @@ const portals = []; { const tun = [...el.values()].filter(e => e.type === 'way' 
   // срез южно от сцената на театъра: теренът пада към булеварда
   for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) { const x = T.ox + i * 4, z = T.oz + j * 4; if (x < 44 || x > 140 || z < 84 || z > 135) continue; const lat = Math.min(1, Math.max(0, Math.min(x - 44, 140 - x) / 12)), k = j * T.w + i, t = 181.6 - Math.max(0, z - 100) * .12; if (T.g[k] > t) T.g[k] += (t - T.g[k]) * lat * Math.min(1, (z - 80) / 6); } }
 // ---------- карта/заетост ----------
-areas.sort((a, b) => a.o - b.o || b.a - a.a); for (const a of areas) fillPoly(a.p, a.m === 9 ? 2 : a.m === 3 ? 1 : a.m === 2 || a.m === 4 ? 4 : 8, [3]);
+areas.push({ m: 2, o: -1, p: [KAP], a: 4e4 }); areas.sort((a, b) => a.o - b.o || b.a - a.a); for (const a of areas) fillPoly(a.p, a.m === 9 ? 2 : a.m === 3 ? 1 : a.m === 2 || a.m === 4 ? 4 : 8, [3]);
 lines.sort((a, b) => a.o - b.o); for (const l of lines) fillLine(l.c, l.w, l.m === 8 ? 3 : l.car ? 5 : 6, []);
 // ---------- сгради ----------
 const LANDMARKS = new Set(['w99064091', 'w84759938', 'w118820608', 'w103432959', 'w98812451', 'w181020541']);
@@ -96,7 +97,7 @@ for (const [id, e] of el) { const t = e.tags || {}; if (!t.building || t.buildin
 for (const b of B) fillPoly(b.p, 7); for (const id of LANDMARKS) if (el.get(id)) for (const p of polys(el.get(id))) fillPoly(p, 7);
 if (fs.existsSync('data/raw/overture.json')) for (const o of JSON.parse(fs.readFileSync('data/raw/overture.json')).rows) if (/Microsoft/.test(o.src) && o.g) { const g = JSON.parse(o.g), rs = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)[0]; let r = clean(rs[0].slice(0, -1).map(([lo, la]) => project(la, lo))); if (r.length < 3) continue; if (areaOf(r) < 0) r.reverse(); const [x, z] = cen(r); if (r.concat([[x, z]]).some(q => ras(...q) === 7 || ras(...q) === 3) || ras(x, z) === 5 || Math.abs(areaOf(r)) < 18) continue; add('ms:' + o.id.slice(0, 10), { building: 'yes' }, [r]); fillPoly([r], 7); stats.ms++; }
 // височини
-const HOUSE = { w205197319: ['#46566b', 2, 4.3], w205197311: ['#a8583f', 2, 3.6], w205197321: ['#5b8db8', 2, 3.5], w205197320: ['#d9b96a', 2, 3.6], w205197318: ['#b4553f', 3, 3.4] };
+const HOUSE = { w205197319: ['#434f5e', 2, 4.3], w205197311: ['#a8583f', 2, 3.6], w205197321: ['#5b8db8', 2, 3.5], w205197320: ['#d9b96a', 2, 3.6], w205197318: ['#b4553f', 3, 3.4] };
 const known = [], HS = { height: 0, levels: 0, neighbours: 0, type: 0 };
 for (const b of B) { b.old = inRing(b.x, b.z, OLD); b.kap = inRing(b.x, b.z, KAP); b.main = mainLines.some(c => distLine(b.x, b.z, c) < 30 + Math.sqrt(b.a) * .2); const l = num(b.t['building:levels']); if (l > 0) { b.lv = l; known.push(b); } if (HOUSE[b.id]) { b.lv = HOUSE[b.id][1]; b.t['building:colour'] = HOUSE[b.id][0]; } }
 const RES = /^(apartments|residential|yes|dormitory|hotel|commercial|office)$/;
@@ -122,6 +123,8 @@ for (const b of B) {
   let lo = 1e9, hi = -1e9; for (const [x, z] of b.p[0]) { const y = T.at(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
   const w = wl(b.x, b.z); if (w !== null) { hi = Math.max(hi, w + 5.5); lo = hi; b.over = 1; b.h = 5; b.lv = 1; b.rt = 0; } b.lo = lo - .6; b.base = Math.max(lo + Math.min(3.2, (hi - lo) * .5), hi - b.h + 1.2);
 }
+// отворени проходи: крайречните сгради върху оста на пешеходния мост и защитната сграда на базиликата
+{ const axis = [...bridges, ...lines].filter(l => l.name === 'Брезовска' && !/primary|secondary/.test(l.cls)); for (const b of B) { if (b.id === 'w968763769') { b.pass = 1; b.h = 6.5; b.rt = 0; } if (b.over || b.z > -560 || Math.abs(b.x + 430) > 90) continue; let inn = 0; for (const l of axis) for (let i = 1; i < l.c.length; i++) { const p = l.c[i - 1], q = l.c[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let s = 0; s < L; s += 1) if (inPoly(p[0] + (q[0] - p[0]) * s / L, p[1] + (q[1] - p[1]) * s / L, b.p)) inn++; } if (inn > 6) { b.pass = 1; b.h = Math.max(4.5, b.h); b.rt = 0; } } }
 for (const b of B) {
   b.blank = b.p.map(r => r.map((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / L * .7, nz = -(q[0] - p[0]) / L * .7; const f = [.25, .5, .75].map(s => at(p[0] + (q[0] - p[0]) * s + nx, p[1] + (q[1] - p[1]) * s + nz)); const n = f.filter(o => o && o !== b); return n.length >= 2 ? Math.max(0, Math.min(255, Math.round(Math.max(...n.map(o => o.base + o.h)) - b.base))) : 0; }));
   b.sk = []; if (b.rt === 1 || b.rt === 2) { try {
@@ -154,7 +157,7 @@ steps.forEach(s => { get(tk(...s.c[s.c.length >> 1]))?.s.push(s); }); walls.forE
 const Q = 50; let bytes = 0; const index = [];
 for (const [k, t] of tiles) { const [i, j] = k.split('_').map(Number), X = T.ox + i * TS + 128, Z = T.oz + j * TS + 128, d = []; // координати: int32 в 1/50 м, спрямо центъра
   const ring = r => { for (const [x, z] of r) d.push(Math.round((x - X) * Q), Math.round((z - Z) * Q)); return r.length; };
-  const J = { b: t.b.map(b => { const o = { i: b.id, n: b.p.map(ring), h: +b.h.toFixed(2), y: +b.base.toFixed(2), lo: +b.lo.toFixed(2), f: +b.fh.toFixed(2), lv: b.lv, st: b.st, rt: b.rt, src: b.src, s: hash(b.id) % 65536, bl: b.blank.flat(), k: b.sk.length }; for (const v of b.sk) d.push(Math.round((v[0] - X) * Q), Math.round((v[1] - Z) * Q), Math.round(v[2] * Q)); if (b.t['building:colour']) o.c = b.t['building:colour']; if (b.t.shop || b.t.amenity || b.main || b.kap) o.sh = 1; if (b.t.building === 'roof') o.open = 1; if (b.over) o.ov = o.open = 1; if (b.st === 10) o.rel = b.t.religion || (/mosque/.test(b.t.building) ? 'muslim' : 'christian'); if (inB(b.x, b.z)) o.B = 1; return o; }),
+  const J = { b: t.b.map(b => { const o = { i: b.id, n: b.p.map(ring), h: +b.h.toFixed(2), y: +b.base.toFixed(2), lo: +b.lo.toFixed(2), f: +b.fh.toFixed(2), lv: b.lv, st: b.st, rt: b.rt, src: b.src, s: hash(b.id) % 65536, bl: b.blank.flat(), k: b.sk.length }; for (const v of b.sk) d.push(Math.round((v[0] - X) * Q), Math.round((v[1] - Z) * Q), Math.round(v[2] * Q)); if (b.t['building:colour']) o.c = b.t['building:colour']; if (b.t.shop || b.t.amenity || b.main || b.kap) o.sh = 1; if (b.t.building === 'roof' || b.pass) o.open = 1; if (b.over) o.ov = o.open = 1; if (b.st === 10) o.rel = b.t.religion || (/mosque/.test(b.t.building) ? 'muslim' : 'christian'); if (inB(b.x, b.z)) o.B = 1; return o; }),
     a: t.a.map(a => ({ m: a.m, n: a.p.map(ring) })), l: t.l.map(l => ({ m: l.m, w: +l.w.toFixed(1), n: ring(l.c), o: l.o, c: l.car ? 1 : 0, N: l.name, r: l.rail, one: l.one ? 1 : undefined, k: l.cls })), s: t.s.map(s => ({ w: s.w, n: ring(s.c) })), w: t.w.map(w => ({ k: w.k, h: w.h, n: ring(w.c) })), t: t.t.length, p: t.p.length };
   for (const q of t.t) d.push(Math.round((q[0] - X) * Q), Math.round((q[1] - Z) * Q), q[2], Math.round(q[3] * 10)); for (const q of t.p) d.push(Math.round((q[0] - X) * Q), Math.round((q[1] - Z) * Q), Math.round(q[2] * 100));
   const js = Buffer.from(JSON.stringify(J)), pad = (4 - js.length % 4) % 4, buf = Buffer.concat([Buffer.from(new Uint32Array([js.length + pad]).buffer), js, Buffer.alloc(pad, 32), Buffer.from(new Int32Array(d).buffer)]); fs.writeFileSync(`${OUT}/tiles/${k}.bin`, buf); bytes += buf.length; index.push([i, j, t.b.length]); }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
-export const U = { uNight: { value: 0 }, uTime: { value: 0 }, uDebug: { value: 0 }, uDetail: { value: 1 } };
+export const U = { uNight: { value: 0 }, uTime: { value: 0 }, uDetail: { value: 1 } };
 const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -59,7 +59,7 @@ export function facadeMaterial() {
   return lit(m, s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF;attribute vec4 aG;varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aF;vG=aG;vP=position;vN2=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;uniform float uNight;uniform float uDebug;uniform float uDetail;${NOISE}
+varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;uniform float uNight;uniform float uDetail;${NOISE}
 float fR;vec3 fNW;vec3 fE;
 float rect(vec2 p,vec2 h,vec2 a){vec2 d=abs(p)-h;return (1.-smoothstep(-a.x,a.x,d.x))*(1.-smoothstep(-a.y,a.y,d.y));}`)
       .replace('#include <color_fragment>', `
@@ -87,20 +87,19 @@ if(ok){vec2 c=vec2(0.,K.y+K.z*.5),h=K.xz*.5;vec2 q=p-c;
  if(st==2&&!sf&&!door){float hd=rect(q-vec2(0.,h.y+.3),vec2(h.x+.3,.09),aa);col=mix(col,trim*1.03,hd);col*=1.-.35*rect(q-vec2(0.,h.y+.16),vec2(h.x+.3,.05),aa)*(1.-far);}
  if(st==1&&fl>.5){float fr=rect(q-vec2(0.,h.y+.36),vec2(h.x*.9,.12),aa)*step(.5,fract(seed*.53));float orn=.5+.5*sin(q.x*16.)*cos(q.y*22.);col=mix(col,mix(base*.55,vec3(.8,.76,.66),orn),fr*.8*(1.-far*.5));}
  col=mix(col,trim*(.9+.12*fine),o*(1.-in_)*.95);col*=1.-.35*rect(q+vec2(0.,h.y+tw+.05),vec2(h.x+tw,.05),aa)*(1.-far);
- if((st==1||st==3)&&!sf&&!door&&fract(seed*.91)<.6){float sw=h.x*.55;float sh=rect(vec2(abs(q.x)-h.x-sw-.05,q.y),vec2(sw,h.y),aa)*step(h.x*2.+sw*2.,bw*.75);vec3 sc=fract(seed*.37)<.5?vec3(.16,.26,.17):vec3(.3,.17,.09);col=mix(col,sc*(.75+.35*step(.4,fract(q.y*14.))),sh);}
+ if((st==1||st==3)&&!sf&&!door&&fract(seed*.91)<.6){float sw=h.x*.55;float sh=rect(vec2(abs(q.x)-h.x-sw-.05,q.y),vec2(sw,h.y),aa)*step(h.x*2.+sw*2.,bw*.66);vec3 sc=fract(seed*.37)<.5?vec3(.16,.26,.17):vec3(.3,.17,.09);col=mix(col,sc*(.75+.35*step(.4,fract(q.y*14.))),sh);}
  if(in_>.001){vec3 V=normalize(vP-cameraPosition);vec3 r=vec3(dot(V,T),V.y,-dot(V,N));r.z=max(r.z,.06);float d=K.w*(1.-far);vec2 g=q+r.xy/r.z*d;float roomD=1.;vec3 wc;float rg=.08;vec3 nn=N;
   vec2 ex=abs(g)-h;if(arch)ex.y=g.y>0.?g.y-top:ex.y;
   if(max(ex.x,ex.y)>0.&&d>.001){bool sd=ex.x/max(abs(r.x),.001)>ex.y/max(abs(r.y),.001);nn=sd?-T*sign(g.x):vec3(0.,-sign(g.y),0.);wc=mix(base,trim,.5)*.8;rg=.9;}
   else if(door){float pn=max(smoothstep(.42,.46,abs(fract(g.x/h.x*1.)-.5)),smoothstep(.44,.47,abs(fract((g.y+h.y)/h.y*1.5)-.5)));vec3 dc=st==1||st==2?vec3(.2,.1,.05):mix(vec3(.12,.14,.15),vec3(.25,.13,.07),step(.5,fract(seed*.77)));wc=dc*(1.-.4*pn)*(.85+.3*fine);rg=.55;}
   else{float fw=st==9?.04:.055;float mv=sf?.5*h.x:(K.x>1.3?h.x*.333:0.);float bar=0.;vec2 e=h-abs(g);bar=max(bar,1.-smoothstep(fw,fw+aa.x,e.x));bar=max(bar,1.-smoothstep(fw,fw+aa.y,arch&&g.y>0.?top-g.y:e.y));bar=max(bar,1.-smoothstep(fw*.7,fw*.7+aa.x,abs(abs(g.x)-mv)));if(!sf&&st!=9)bar=max(bar,1.-smoothstep(fw*.6,fw*.6+aa.y,abs(g.y-h.y*.42)));if(st==1)bar=max(bar,(1.-smoothstep(.018,.018+aa.y,abs(g.y+h.y*.3))));
    vec3 fc=st==1?vec3(.26,.14,.07):st==2?vec3(.62,.58,.5):st==5||st==4?mix(vec3(.72),vec3(.3,.2,.13),step(.65,r2)):sf||st==9?vec3(.06,.06,.065):vec3(.55,.5,.44);
-   float cur=r2<.62&&!sf?smoothstep(h.x*(.25+.6*r1),h.x*(.25+.6*r1)+.05,abs(g.x)):0.;vec3 inC=vec3(.028,.032,.036)+vec3(.02)*smoothstep(-h.y,h.y,g.y);if(sf){vec2 g3=g+r.xy/r.z*1.6;float sh1=step(.93,fract(g3.y*1.6)),it=step(.38,h21(floor(vec2(g3.x*4.5,g3.y*1.6))+seed))*step(.12,fract(g3.x*4.5))*step(fract(g3.y*1.6),.35+.5*h21(floor(vec2(g3.x*4.5,g3.y*1.6))+3.));vec3 ic=.5+.5*cos(6.28*(h21(floor(vec2(g3.x*4.5,g3.y*1.6))+9.)+vec3(0.,.15,.35)));inC=mix(vec3(.035,.032,.03),ic*.16+.03,it*(1.-far))+sh1*.05;}
+   float cur=r2<.62&&!sf?smoothstep(h.x*(.25+.6*r1),h.x*(.25+.6*r1)+.05,abs(g.x)):0.;vec3 inC=vec3(.028,.032,.036)+vec3(.02)*smoothstep(-h.y,h.y,g.y);if(sf){vec2 g3=g+r.xy/r.z*1.6;float sh1=step(.93,fract(g3.y*1.6)),it=step(.38,h21(floor(vec2(g3.x*4.5,g3.y*1.6))+seed))*step(.12,fract(g3.x*4.5))*step(fract(g3.y*1.6),.35+.5*h21(floor(vec2(g3.x*4.5,g3.y*1.6))+3.));vec3 ic=.5+.5*cos(6.28*(h21(floor(vec2(g3.x*4.5,g3.y*1.6))+9.)+vec3(0.,.15,.35)));ic=mix(vec3(dot(ic,vec3(.33))),ic,.45);float show=step(.5,r1)*step(g3.y,.1);inC=mix(vec3(.04,.036,.032)+.03*smoothstep(1.,-1.,g3.y),ic*.2+.04,it*(1.-far)*show)+sh1*.04*show;}
    inC=mix(inC,vec3(.36,.33,.28)*(.75+.25*sin(g.x*45.)),cur*.75);float ln=step(sf?.35:.58,h21(id*3.1+seed*.7))*uNight;vec3 lc=mix(vec3(1.,.62,.28),vec3(1.,.82,.58),r1);fE=lc*ln*(1.-bar)*(sf?.85:.6)*(.35+.65*(1.-cur*.35))*in_*(.7+.3*smoothstep(h.y,-h.y,g.y));
    wc=mix(inC,fc,bar);rg=mix(.07,.6,bar);}
   col=mix(col,wc,in_);fR=mix(fR,rg,in_);if(in_>.5)fNW=nn;}
 }
 col*=1.-.28*smoothstep(.9,0.,H-v)*step(1.5,H);col*=.72+.28*smoothstep(-.2,1.6,v+.6);
-if(uDebug>.5)col=vF.w<0.?col:col;
 diffuseColor.rgb=col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fNW,0.)).xyz);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=fE;');
   }, 'facade');
@@ -118,5 +117,5 @@ export const plain = (o: THREE.MeshStandardMaterialParameters = {}) => lit(new T
 export function stoneMaterial() { // мрамор/камък за античните обекти
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide });
   return lit(m, s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;vN2=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;${NOISE}`).replace('#include <color_fragment>', `vec3 n=abs(normalize(vN2));vec2 q=n.y>.6?vP.xz:n.x>n.z?vP.zy:vP.xy;float a=fbm(q*1.3),c=vn(q*14.);vec3 col=vColor.rgb*(.7+.45*a)*(.92+.14*c);col=mix(col,col*vec3(.72,.7,.62),smoothstep(.5,.75,fbm(q*.7+9.))*.6);if(n.y<.5){vec2 b=vec2(q.x/.9+floor(q.y/.42)*.5,q.y/.42);float f=max(fwidth(b.x),fwidth(b.y));float j=max(smoothstep(.47,.5,abs(fract(b.x)-.5)),smoothstep(.45,.5,abs(fract(b.y)-.5)));col*=1.-.32*j*(1.-smoothstep(.1,.5,f));}diffuseColor.rgb=col;`); }, 'stone');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;${NOISE}`).replace('#include <color_fragment>', `vec3 n=abs(normalize(vN2));vec2 q=n.y>.6?vP.xz:n.x>n.z?vP.zy:vP.xy;float a=fbm(q*1.3),c=vn(q*14.);vec3 col=vColor.rgb*(.7+.45*a)*(.92+.14*c);col=mix(col,col*vec3(.72,.7,.62),smoothstep(.5,.75,fbm(q*.7+9.))*.6);if(n.y<.5){vec2 b=vec2(q.x/.9+floor(q.y/.42)*.5,q.y/.42);float f=max(fwidth(b.x),fwidth(b.y));float j=max(smoothstep(.47,.5,abs(fract(b.x)-.5)),smoothstep(.45,.5,abs(fract(b.y)-.5)));col*=1.-.32*j*(1.-smoothstep(.1,.5,f))*step(vColor.r,.62);}diffuseColor.rgb=col;`); }, 'stone');
 }

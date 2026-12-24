@@ -13,12 +13,12 @@ export class World {
   }
   /** Извиква се след емблемите (те добавят дупки и настилки). */
   start() {
-    for (const w of this.ws) w.postMessage({ t: 'init', h: this.H, w: this.I.w, H: this.I.h, ox: this.I.ox, oz: this.I.oz });
+    for (const w of this.ws) w.postMessage({ t: 'init', dbg: new URLSearchParams(location.search).has('debug'), h: this.H, w: this.I.w, H: this.I.h, ox: this.I.ox, oz: this.I.oz });
     this.mats = { wall: facadeMaterial(), roof: roofMaterial(), det: plain(), lamp: plain({ roughness: .5 }) }; this.mats.bulb = new THREE.MeshBasicMaterial({ color: 0xffd9a0 }); this.treeGeo = makeTrees(); this.water(); this.bridges(); this.outer();
   }
   at(x: number, z: number) { const I = this.I, H = this.H, u = Math.min(I.w - 1.001, Math.max(0, (x - I.ox) / 4)), v = Math.min(I.h - 1.001, Math.max(0, (z - I.oz) / 4)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * I.w + i; return (a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + I.w] - H[k]) * b : H[k + I.w + 1] + (H[k + I.w] - H[k + I.w + 1]) * (1 - a) + (H[k + 1] - H[k + I.w + 1]) * (1 - b)) / 100 + 300; }
   inHole(x: number, z: number) { return this.holes.some(h => inRing(x, z, h)); }
-  ground(x: number, z: number) { return this.inHole(x, z) ? -1e4 : this.at(x, z); }
+  ground(x: number, z: number) { if (this.inHole(x, z)) return -1e4; let y = this.at(x, z); if (y < 164) for (const w of this.I.waters) { const l = w.k * x + w.b - .9; if (l > y && inRing(x, z, w.n[0]) && !w.n.slice(1).some((h: number[][]) => inRing(x, z, h))) y = l; } return y; } // в реката се гази до кръста
   private ask(m: any, k: number): Promise<any> { const id = ++this.seq; return new Promise(r => { this.wait.set(id, r); this.ws[k].postMessage({ ...m, id, base: new URL(BASE, location.href).href }); }); }
   private terrain(t: Tile, seg: number) {
     const n = seg + 1, st = 256 / seg, x0 = t.x - 128, z0 = t.z - 128, N = n * n + n * 4, p = new Float32Array(N * 3), nn = new Float32Array(N * 3), uv = new Float32Array(N * 2), ix: number[] = []; const put = (k: number, i: number, j: number, dy: number) => { const x = x0 + i * st, z = z0 + j * st, e = 4; p.set([x, this.at(x, z) - dy, z], k * 3); const nx = this.at(x - e, z) - this.at(x + e, z), nz = this.at(x, z - e) - this.at(x, z + e), L = Math.hypot(nx, 2 * e, nz); nn.set([nx / L, 2 * e / L, nz / L], k * 3); uv.set([i / seg, 1 - j / seg], k * 2); };
