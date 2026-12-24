@@ -7,5 +7,5 @@ export function loadGrid(name) {
   // m.e, m.n: центърът на първата клетка („Grid to world“ на услугата сочи центрове)
   const uv = (E, N) => [(E - m.e) / d, (m.n - N) / d];
   const en = (E, N) => { const [u, v] = uv(E, N), x = Math.floor(u), y = Math.floor(v), r = []; for (let j = -1; j < 3; j++) r.push(cub(px(x - 1, y + j), px(x, y + j), px(x + 1, y + j), px(x + 2, y + j), u - x)); return cub(...r, v - y); };
-  return { ...m, g, px, uv, en, at: (x, z) => en(...toUTM(x, z)) };
+  return { ...m, g, px, uv, en, at: (x, z) => en(...toUTM(x + .5, z + .85)) };
 }

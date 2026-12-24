@@ -22,7 +22,7 @@ export function buildTerrain() {
   const [x0, z1] = project(BBOX_C[0], BBOX_C[1]), [x1, z0] = project(BBOX_C[2], BBOX_C[3]), ox = Math.floor((x0 - MARGIN) / 256) * 256, oz = Math.floor((z0 - MARGIN) / 256) * 256;
   const w = Math.ceil((x1 + MARGIN - ox) / 256) * 256 / CELL + 1, h = Math.ceil((z1 + MARGIN - oz) / 256) * 256 / CELL + 1, key = createHash('md5').update(fs.readFileSync('scripts/terrain.mjs')).digest('hex') + w + '_' + h; const [g, bare, up, g0] = cached(key, w * h, () => {
   const D = loadGrid('dtm'), S = loadGrid('dsm'), g0 = new Float32Array(w * h), up = new Float32Array(w * h), veg = fs.readFileSync('data/raw/gov/veg1.u8'), VW = (w - 1) * CELL;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, e = toUTM(ox + i * CELL, oz + j * CELL); g0[k] = D.en(...e); up[k] = S.en(...e); }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, e = toUTM(ox + i * CELL + .5, oz + j * CELL + .85); g0[k] = D.en(...e); up[k] = S.en(...e); }
   // едрата форма в ниското е средно от два независими източника: снимачния терен и радарния Copernicus (изчистен от сгради). Проверено по ICESat-2: грешката пада с около 25%
   { const C = copernicusLow(), d = new Float32Array(w * h), lo = blur(g0, w, h, 160); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; d[k] = Math.max(-5, Math.min(5, C(ox + i * CELL, oz + j * CELL) - g0[k])); } const B = blur(d, w, h, 30); for (let k = 0; k < d.length; k++) g0[k] += .5 * B[k] * (1 - Math.min(1, Math.max(0, (g0[k] - lo[k] - 5) / 10))); }
   for (let k = 0; k < up.length; k++) up[k] -= g0[k];

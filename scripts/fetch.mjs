@@ -5,11 +5,14 @@ const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.pr
 const RAW = 'data/raw'; fs.mkdirSync(RAW, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const [s, w, n, e] = BBOX_C, NY = 3, NX = 3, jobs = [];
-for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-  const b = [s + (n - s) * j / NY, w + (e - w) * i / NX, s + (n - s) * (j + 1) / NY, w + (e - w) * (i + 1) / NX].map(v => v.toFixed(5)).join(',');
+const M = [42.1150, 24.7064, 42.1708, 24.7936], cells = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) cells.push([j, i, [s + (n - s) * j / NY, w + (e - w) * i / NX, s + (n - s) * (j + 1) / NY, w + (e - w) * (i + 1) / NX]]);
+cells.push(['r', 'w', [M[0], M[1], M[2], w]], ['r', 'e', [M[0], e, M[2], M[3]]], ['r', 's', [M[0], w, s, e]], ['r', 'n', [n, w, M[2], e]]); // рамката до края на модела
+for (const [j, i, q] of cells) {
+  const b = q.map(v => v.toFixed(5)).join(',');
   jobs.push([`osm_b_${j}_${i}`, `(way[building](${b});relation[building](${b});way["building:part"](${b});relation["building:part"](${b}););out body geom;`]);
   jobs.push([`osm_o_${j}_${i}`, `(way[highway](${b});way[railway](${b});way[waterway](${b});nwr[natural](${b});way[landuse](${b});relation[landuse](${b});way[leisure](${b});relation[leisure](${b});way[barrier](${b});nwr[historic](${b});nwr[tourism](${b});nwr[amenity=fountain](${b});nwr[amenity=place_of_worship](${b});way["area:highway"](${b});way[man_made](${b}););out body geom;`]);
 }
+for (const [nm, bb] of [['osm_x_all', BBOX_C], ['osm_x_rw', [M[0], M[1], M[2], w]], ['osm_x_re', [M[0], e, M[2], M[3]]], ['osm_x_rs', [M[0], w, s, e]], ['osm_x_rn', [n, w, M[2], e]]]) { const b = bb.map(v => v.toFixed(5)).join(','); jobs.push([nm, `(nwr[amenity~"^(parking|bench|fuel|market|school|kindergarten)$"](${b});node[highway~"^(crossing|traffic_signals|bus_stop|street_lamp)$"](${b});nwr[shop](${b});nwr[amenity~"^(cafe|restaurant|bar|bank|pharmacy|fast_food|pub)$"](${b}););out body geom;`]); }
 async function one([name, q], k) {
   const file = `${RAW}/${name}.json`;
   if (fs.existsSync(file)) return;

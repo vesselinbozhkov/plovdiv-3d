@@ -14,9 +14,9 @@ def one(ij):
 with ThreadPoolExecutor(6) as ex: miss = sum(ex.map(one, [(i, j) for i in range(nx) for j in range(ny)]))
 print('липсващи парчета', miss, mos.shape)
 # местни метри -> UTM: полином от трета степен
-out = np.zeros((H, W, 3), np.uint8); x = I['ox'] + np.arange(W) + .5
+out = np.zeros((H, W, 3), np.uint8); x = I['ox'] + np.arange(W) + .5 + .5
 for r in range(0, H, 256):
-    z = I['oz'] + np.arange(r, min(H, r + 256)) + .5; X, Z = np.meshgrid(x, z); b = B(X, Z); E = sum(k * v for k, v in zip(CE, b)); N = sum(k * v for k, v in zip(CN, b))
+    z = I['oz'] + np.arange(r, min(H, r + 256)) + .5 + .85; X, Z = np.meshgrid(x, z); b = B(X, Z); E = sum(k * v for k, v in zip(CE, b)); N = sum(k * v for k, v in zip(CN, b))
     u = np.clip(((E - M['e0']) * K).astype(np.int32), 0, mos.shape[1] - 2); v = np.clip(((M['n1'] - N) * K).astype(np.int32), 0, mos.shape[0] - 2)
     out[r:r + len(z)] = (mos[v, u].astype(np.uint16) + mos[v + 1, u] + mos[v, u + 1] + mos[v + 1, u + 1]) // 4
 f = out.astype(np.float32); s = f.sum(2) + 1; exg = (2 * f[..., 1] - f[..., 0] - f[..., 2]) / s

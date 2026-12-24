@@ -1,7 +1,7 @@
 // Общи помощни неща за ръчно правената геометрия.
 export type V2 = [number, number]; export type C = number[] & { m?: number }; export type Q3 = number[];
 export interface Sign { p: Q3; r: V2; w: number; h: number; t: string; c: string }
-export interface G { quad(a: Q3, b: Q3, c: Q3, d: Q3, n: C, col: C): void; box(x: number, y: number, z: number, tx: number, tz: number, L: number, h: number, d: number, col: C): void; v(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: C): number; ix: number[]; base: number; faces: any[]; signs: Sign[]; gl?: G; gy: (x: number, z: number) => number }
+export interface G { quad(a: Q3, b: Q3, c: Q3, d: Q3, n: C, col: C): void; box(x: number, y: number, z: number, tx: number, tz: number, L: number, h: number, d: number, col: C): void; v(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: C): number; ix: number[]; base: number; faces: any[]; signs: Sign[]; gl?: G; rm?: G; gy: (x: number, z: number) => number }
 // m = материал в src/hero.ts: 0 мазилка, 1 стъкло на етаж, 2 витрина, 3 камък, 4 настилка, 5 боядисан метал, 6 гладка боя, 7 плат, 8 плочи, 9 керемиди, 10 листа и цветя
 export const X = (h: string, m = 0): C => { const n = parseInt(h.slice(1), 16), c: C = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.pow(v / 255, 2.2)); c.m = m; return c; };
 export const dk = (c: C, k: number): C => { const o: C = c.map(v => v * k); o.m = c.m; return o; }, as = (c: C, m: number): C => { const o: C = [c[0], c[1], c[2]]; o.m = m; return o; };

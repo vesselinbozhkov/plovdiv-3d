@@ -1,54 +1,55 @@
 {
- "osmIn": 16272,
+ "osmIn": 18341,
  "landmark": 6,
- "invalid": 13,
+ "invalid": 14,
  "parts": 58,
  "outlineReplaced": 20,
- "ms": 3504,
- "kept": 19797,
- "buildings": 19797,
- "inB": 4778,
+ "ms": 3484,
+ "kept": 32810,
+ "buildings": 32810,
+ "inB": 6343,
  "heights": {
   "height": 42,
-  "levels": 1309,
-  "neighbours": 5988,
-  "type": 12458
+  "levels": 30437,
+  "neighbours": 88,
+  "type": 2134,
+  "dsm": 49
  },
  "heightsB": [
   1,
-  417,
-  1798,
-  2562
+  6104,
+  15,
+  223
  ],
- "skeletonOk": 13767,
+ "skeletonOk": 11626,
  "skeletonFail": 0,
- "osmTrees": 2013,
- "trees": 47857,
- "lamps": 2751,
- "steps": 462,
+ "osmTrees": 2204,
+ "trees": 406565,
+ "lamps": 15871,
+ "steps": 472,
  "stairs": {
-  "under": 70,
-  "terrain": 383,
+  "under": 74,
+  "terrain": 391,
   "porch": 28,
-  "bridge": 36,
-  "counted": 250
+  "bridge": 38,
+  "counted": 251
  },
  "roads": {
-  "passages": 189,
-  "trimmed": 5,
-  "indoor": 71,
-  "dropped": 0,
-  "shifted": 1006
+  "passages": 510,
+  "trimmed": 66,
+  "indoor": 102,
+  "dropped": 36,
+  "shifted": 515
  },
- "rocks": 5304,
- "walls": 284,
- "bridges": 68,
+ "rocks": 5029,
+ "walls": 33373,
+ "bridges": 76,
  "tiles": 672,
- "MB": 11.2,
+ "MB": 25.8,
  "peaks": [
   {
    "name": "Сахат тепе",
-   "dem": 214.2,
+   "dem": 213.7,
    "osm": 210.7,
    "src": "OSM"
   },
@@ -66,7 +67,7 @@
   },
   {
    "name": "Бунарджик",
-   "dem": 259.7,
+   "dem": 260.1,
    "osm": 265,
    "src": "Община Пловдив"
   }
@@ -84,6 +85,7 @@
   "w377464613:underground",
   "w419429357:underground",
   "w1473389286:underground",
-  "n4676091680"
+  "n4676091680",
+  "n12793468858"
  ]
 }

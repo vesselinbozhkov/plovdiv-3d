@@ -34,30 +34,32 @@ function layers() {
 }
 let LAY: THREE.DataArrayTexture;
 /** Вкарва сканираните повърхности в слоевете на настилките: [слой, картина, среден цвят]. */
-export function groundScans(im: Record<string, ImageBitmap>) { LAY ??= layers(); const N = 512, D = LAY.image.data as Uint8Array, cv = new OffscreenCanvas(N, N), g = cv.getContext('2d', { willReadFrequently: true })!; for (const [l, k, r, gg, b, keep] of [[2, 'granite', 146, 143, 135, 0], [6, 'granite', 126, 124, 118, 0], [4, 'brick', 118, 114, 106, 0], [3, 'grass', 66, 98, 40, .12], [0, 'grass', 104, 106, 70, .2]] as [number, string, number, number, number, number][]) { if (!im[k]) continue; g.drawImage(im[k], 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; m /= d.length / 4 * 3; for (let i = 0; i < N * N; i++) { const o = (l * N * N + i) * 4, v = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3 / m, q = [r, gg, b]; for (let c = 0; c < 3; c++) { const t = q[c] * Math.pow(v, l === 2 || l === 6 ? .75 : 1) * (1 - keep) + keep * d[i * 4 + c] * q[c] / m; D[o + c] = Math.min(255, t); } D[o + 3] = Math.min(255, v * 125); } } LAY.needsUpdate = true; }
-export function groundMaterial(splat: THREE.Texture, holes: number[][][]) {
-  LAY ??= layers(); const m = new THREE.MeshStandardMaterial({ roughness: .95 }); const su = { value: splat }; m.userData.splat = su;
+export function groundScans(im: Record<string, ImageBitmap>) { LAY ??= layers(); const N = 512, D = LAY.image.data as Uint8Array, cv = new OffscreenCanvas(N, N), g = cv.getContext('2d', { willReadFrequently: true })!; for (const [l, k, r, gg, b, keep] of [[2, 'granite', 146, 143, 135, 0], [6, 'granite', 126, 124, 118, 0], [4, 'brick', 118, 114, 106, 0], [3, 'grass', 74, 88, 46, .1], [0, 'grass', 128, 116, 88, .15]] as [number, string, number, number, number, number][]) { if (!im[k]) continue; g.drawImage(im[k], 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; m /= d.length / 4 * 3; for (let i = 0; i < N * N; i++) { const o = (l * N * N + i) * 4, v = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3 / m, q = [r, gg, b]; for (let c = 0; c < 3; c++) { const t = q[c] * Math.pow(v, l === 2 || l === 6 ? .75 : 1) * (1 - keep) + keep * d[i * 4 + c] * q[c] / m; D[o + c] = Math.min(255, t); } D[o + 3] = Math.min(255, v * 125); } } LAY.needsUpdate = true; }
+export function groundMaterial(splat: THREE.Texture, holes: number[][][], road: THREE.Texture, x0: number, z0: number) {
+  LAY ??= layers(); const m = new THREE.MeshStandardMaterial({ roughness: .95 }); const su = { value: splat }, ru = { value: road }; m.userData.splat = su; m.userData.road = ru;
   const pts: THREE.Vector2[] = []; const cnt: number[] = []; for (const h of holes) { cnt.push(h.length); for (const p of h) pts.push(new THREE.Vector2(p[0], p[1])); }
   return lit(m, s => {
-    s.uniforms.uSplat = su; s.uniforms.uLay = { value: LAY }; if (pts.length) s.uniforms.uHole = { value: pts };
+    s.uniforms.uSplat = su; s.uniforms.uRoad = ru; s.uniforms.uTile = { value: new THREE.Vector2(x0, z0) }; s.uniforms.uLay = { value: LAY }; if (pts.length) s.uniforms.uHole = { value: pts };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec2 vS;varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vS=uv;vWN=normal;');
     const hs = cnt.length ? `uniform vec2 uHole[${pts.length}];bool inHole(vec2 p){${(() => { let o = 0; return cnt.map(n => { const r = `{bool c=false;int j=${o + n - 1};for(int i=${o};i<${o + n};i++){vec2 a=uHole[i],b=uHole[j];if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c;j=i;}if(c)return true;}`; o += n; return r; }).join(''); })()}return false;}` : '';
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray;uniform sampler2D uSplat;uniform sampler2DArray uLay;varying vec3 vW;varying vec2 vS;varying vec3 vWN;${NOISE}${hs}
+precision highp sampler2DArray;uniform sampler2D uSplat,uRoad;uniform vec2 uTile;uniform sampler2DArray uLay;varying vec3 vW;varying vec2 vS;varying vec3 vWN;${NOISE}${hs}
 vec4 L(float l,vec2 p,vec2 dx,vec2 dy){return textureGrad(uLay,vec3(p,l),dx,dy);}float gR;vec3 gN;`)
       .replace('#include <map_fragment>', `${cnt.length ? 'if(inHole(vW.xz))discard;' : ''}
-vec3 w=texture2D(uSplat,vS).rgb;vec2 P=vW.xz;float slope=1.-normalize(vWN).y;
-float W[8];W[0]=(1.-w.r)*(1.-w.g)*(1.-w.b);W[1]=w.r*(1.-w.g)*(1.-w.b);W[2]=(1.-w.r)*w.g*(1.-w.b);W[3]=(1.-w.r)*(1.-w.g)*w.b;W[4]=w.r*w.g*(1.-w.b);W[5]=(1.-w.r)*w.g*w.b;W[6]=w.r*(1.-w.g)*w.b;W[7]=w.r*w.g*w.b;
+vec2 jit=(vec2(vn(vW.xz*1.7),vn(vW.xz*1.7+31.))-.5)*.0032+(vec2(vn(vW.xz*7.),vn(vW.xz*7.+31.))-.5)*.0012;vec3 w=texture2D(uSplat,vS+jit).rgb;vec2 P=vW.xz;float slope=1.-normalize(vWN).y;
+float W[8];W[0]=(1.-w.r)*(1.-w.g)*(1.-w.b);W[1]=w.r*(1.-w.g)*(1.-w.b);W[2]=(1.-w.r)*w.g*(1.-w.b);W[3]=(1.-w.r)*(1.-w.g)*w.b;W[4]=w.r*w.g*(1.-w.b);W[5]=(1.-w.r)*w.g*w.b;W[6]=w.r*(1.-w.g)*w.b;W[7]=w.r*w.g*w.b;{float ws=0.;for(int i=0;i<8;i++){W[i]=W[i]*W[i]*W[i];ws+=W[i];}for(int i=0;i<8;i++)W[i]/=ws;}
+vec3 rd=texture2D(uRoad,(P-uTile+1.)/258.).rgb;float ed=(rd.r*255.-128.)*.05,ea=max(fwidth(ed),.012),rk=smoothstep(ea*.6,-ea*.6,ed),kb=step(.2,rd.b);{float cb=step(.5,rd.g);for(int i=0;i<8;i++)W[i]*=1.-rk;W[1]+=rk*(1.-cb);W[4]+=rk*cb;}
 float S[8];S[0]=6.;S[1]=4.;S[2]=2.4;S[3]=3.;S[4]=1.7;S[5]=2.2;S[6]=2.4;S[7]=3.;
 vec4 acc=vec4(0.);float tw=0.;vec2 dx=dFdx(P),dy=dFdy(P);float tot=0.;for(int i=0;i<8;i++){if(W[i]>.02){vec4 t=L(float(i),P/S[i],dx/S[i],dy/S[i]);float k=W[i]*(.25+t.a);acc+=t*k;tot+=k;}}acc/=max(tot,.001);
 vec3 col=acc.rgb;float big=fbm(P*.045),mid=fbm(P*.35);col*=.78+big*.32+mid*.16;
 col=mix(col,col*vec3(1.12,1.03,.72),W[3]*smoothstep(.42,.7,big)*.8);
-float curb=smoothstep(.2,.5,W[1]*W[6]*4.);col=mix(col,vec3(.42,.41,.39),curb*.75);
+col*=mix(vec3(1.),vec3(1.5,1.44,1.35),W[1]);col*=mix(vec3(1.),vec3(1.18,1.13,1.04),min(1.,W[6]+W[2]*.45));if(rk>.01){float pt=smoothstep(.56,.6,vn(floor(P*vec2(.21,.17)+vn(P*.05)*3.)*1.7+.5))*step(.35,vn(P*.02+4.));col*=1.-rk*.16*pt;float ck=1.-smoothstep(.0,.035+ea*.4,abs(vn(P*.42+vn(P*1.3)*.5)-.5));col*=1.-rk*.3*ck*step(.5,vn(P*.06))*(1.-smoothstep(.02,.12,ea));col*=1.-rk*.22*smoothstep(-.55,-.02,ed);col=mix(col,col*vec3(1.09,1.04,.95),rk*smoothstep(.45,.7,mid)*.5);}
+float cs=kb*smoothstep(-ea,0.,ed)*(1.-smoothstep(.15,.15+ea,ed));col=mix(col,vec3(.4,.39,.36)*(.85+.3*mid),cs*.9);
 float rock=smoothstep(.07,.19,slope+(mid-.5)*.13)*(W[0]+W[3]);rock=max(rock,smoothstep(.2,.34,slope));vec3 rc=mix(vec3(.23,.2,.17),vec3(.42,.38,.33),fbm(vec2(P.x+vW.y*1.7,P.y-vW.y*1.3)*.9));col=mix(col,rc,rock);
 diffuseColor.rgb=col;gR=mix(.96,.8,W[1]+W[2]*.7);float hh=acc.a;vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);gN=vec3(hx,hy,exp(-length(vViewPosition)*.05));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 g=sign(det)*(gN.x*r1+gN.y*r2)*.035*gN.z;normal=normalize(abs(det)*normal-g);}`);
-  }, 'ground' + cnt.join('_'));
+  }, 'ground2' + cnt.join('_'));
 }
 export function facadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
@@ -74,7 +76,7 @@ float fl=floor(v/fh);vec2 id=vec2(floor(vF.x),fl);vec2 p=vec2((fract(vF.x)-.5)*b
 float grime=fbm(vec2(dot(vP.xz,T.xz),vP.y)*vec2(.55,.35)+seed);float fine=vn(vec2(dot(vP.xz,T.xz),vP.y)*vec2(9.))*.6+vn(vec2(dot(vP.xz,T.xz),vP.y)*vec2(31.))*.4;
 vec2 guv=vec2(dot(vP.xz,T.xz),vP.y);vec3 tx=mix(texture(uDif,vec3(guv/2.,0.)).rgb,texture(uDif,vec3(guv.yx*.19+.31,0.)).rgb,.45)/uMean[0];float strk=smoothstep(.44,.78,fbm(guv*vec2(2.6,.22)+seed));
 vec3 col=base*(.8+.3*grime)*mix(vec3(1.),tx,.95)*(1.-.2*strk);{vec3 n0=texture(uNor,vec3(guv/2.,0.)).xyz*2.-1.;fNW=normalize(T*n0.x+vec3(0.,1.,0.)*n0.y+N*n0.z);}
-float gx=dot(vP.xz,T.xz);
+float gx=dot(vP.xz,T.xz);if((st==5||st==4&&H>12.)&&fl>.5){vec2 pc=vec2(floor(vF.x*.5),fl);float hp=h21(pc+seed*.37);if(hp<.2){float q=hp*5.;vec3 pp=q<.25?vec3(.69,.6,.45):q<.5?vec3(.62,.66,.62):q<.7?vec3(.75,.55,.36):q<.85?vec3(.58,.63,.7):vec3(.78,.74,.66);col=pp*(.8+.3*grime);}}
 if(st==5){vec2 j=abs(vec2(fract(vF.x)-.5,0.));float s1=1.-smoothstep(.0,.03+aa.x,(.5-j.x)*bw),s2=1.-smoothstep(0.,.03+aa.y,min(p.y,fh-p.y));col*=1.-.38*max(s1,s2)*(1.-far);col*=.92+.13*h21(id+seed);}
 if(st==10){vec2 b=vec2(gx/.7+floor(vP.y/.34)*.5,vP.y/.34);vec2 q=abs(fract(b)-.5);float jn=max(smoothstep(.46,.5,q.x),smoothstep(.4,.5,q.y));col*=(.86+.24*h21(floor(b)))*(1.-.3*jn*(1.-far));}
 if((st==4||st==6)&&fract(seed*.137)<.28){vec2 b=vec2(gx/.25+floor(vP.y/.075)*.5,vP.y/.075);float jn=max(smoothstep(.44,.5,abs(fract(b.x)-.5)),smoothstep(.36,.5,abs(fract(b.y)-.5)));vec3 br=mix(vec3(.42,.17,.1),vec3(.5,.24,.15),h21(floor(b)));col=mix(mix(br,vec3(.5,.46,.4),jn*(1.-far)),br*1.05,far)*(.85+.25*grime);}

@@ -18,12 +18,16 @@ def shp(Z):
         p += 8 + L
 print(zipfile.ZipFile(D + '/buildings.zip').read([i for i in zipfile.ZipFile(D + '/buildings.zip').namelist() if i.endswith('.prj')][0]).decode())
 out = {}
+Y = []
 for name, z, want in (('buildings', 'buildings.zip', ['flrcount', 'funccode']), ('streets', 'parcels.zip', ['usecode', 'usetype'])):
     Z = zipfile.ZipFile(f'{D}/{z}'); R = []; use = {}
     for a, g in zip(dbf(Z, want), shp(Z)):
         if name == 'streets':
             use[(a[0], a[1])] = use.get((a[0], a[1]), 0) + 1
+            if a[0][:1] in ('1', '3', '4', '5', '6', '7', '8') and g and 60 < abs(sum(p[0]*q[1]-q[0]*p[1] for p, q in zip(g[0], g[0][1:]))) / 2 < 60000: Y.append([int(a[0]), 0, [[(round(x, 2), round(y, 2)) for x, y in g[0]]]])
             if a[0] not in ('2100', '2110', '2310', '2120', '2200', '2300', '2320'): continue
         if g: R.append([int(a[0] or 0), int(a[1]) if name == 'buildings' and a[1] else 0, [[(round(x, 2), round(y, 2)) for x, y in r] for r in g]])
     json.dump(R, open(f'{D}/{name}_raw.json', 'w')); print(name, len(R), R[0][2][0][:3]); 
     if use: print(sorted([(k, v) for k, v in use.items() if k[0].startswith('2')], key=lambda t: -t[1])[:14])
+    if use: print(sorted(use.items(), key=lambda t: -t[1])[:45])
+json.dump(Y, open(f'{D}/yards_raw.json', 'w')); print('дворове', len(Y))

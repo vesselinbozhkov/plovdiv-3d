@@ -1,0 +1,24 @@
+// Сградите: OSM очертания + кадастър (официален брой етажи и вид) + височина от повърхностния модел + цвят на покрива от въздушната снимка.
+import fs from 'node:fs'; import { loadKais, areaOf, cen } from './kais.mjs'; import { loadGrid } from './grids.mjs';
+const med = a => a.length ? a.sort((p, q) => p - q)[a.length >> 1] : NaN;
+/** Предназначение по кадастъра -> вид сграда в термините на OSM. */
+const FN = { 100: 'house', 110: 'apartments', 120: 'mixed', 190: 'residential', 200: 'retail', 210: 'retail', 300: 'office', 310: 'office', 320: 'transportation', 330: 'hospital', 340: 'school', 350: 'public', 360: 'public', 400: 'industrial', 410: 'service', 420: 'shed', 460: 'warehouse', 475: 'garage', 480: 'industrial' };
+export function mergeKais({ T, B, box, inPoly, simple, clean, special, ras, fillPoly, wet }) {
+  const K = loadKais('buildings', box).filter(k => k.a >= 16); for (const k of K) { k.p = k.p.map((r, i) => { r = clean(r); return (areaOf(r) > 0) === !i ? r : r.reverse(); }).filter(r => r.length > 2); const xs = k.p[0]?.map(q => q[0]) || [0], zs = k.p[0]?.map(q => q[1]) || [0]; k.bb = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; }
+  const G = new Map(), put = (o, bb) => { for (let i = Math.floor(bb[0] / 40); i <= bb[2] / 40; i++) for (let j = Math.floor(bb[1] / 40); j <= bb[3] / 40; j++) { const q = i + '_' + j; (G.get(q) || G.set(q, []).get(q)).push(o); } }; K.filter(k => k.p.length && k.p.every(simple)).forEach(k => put(k, k.bb));
+  const at = (x, z) => (G.get(Math.floor(x / 40) + '_' + Math.floor(z / 40)) || []).find(k => x >= k.bb[0] && x <= k.bb[2] && z >= k.bb[1] && z <= k.bb[3] && inPoly(x, z, k.p));
+  const grid = (p, n) => { const xs = p[0].map(q => q[0]), zs = p[0].map(q => q[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs), s = Math.max(.7, Math.sqrt((b - a) * (d - c) / n)), o = []; for (let x = a + s / 2; x < b; x += s) for (let z = c + s / 2; z < d; z += s) if (inPoly(x, z, p)) o.push([x, z]); return o.length ? o : [cen(p[0])]; };
+  const st = { matched: 0, split: 0, parts: 0, added: 0, msDropped: 0, noKais: 0 }, out = []; const attr = (b, k) => { b.kf = k.f; b.kc = k.c; k.used = 1; };
+  for (const b of B) { const g = grid(b.p, 64), hit = new Map(); for (const q of g) { const k = at(...q); if (k) hit.set(k, (hit.get(k) || 0) + 1); } const H = [...hit].map(([k, n]) => ({ k, own: n / g.length, his: n / g.length * b.a / k.a })).sort((p, q) => q.own - p.own), cov = H.reduce((s, h) => s + h.own, 0);
+    if (b.ms) { if (cov > .12) { st.msDropped++; continue; } out.push(b); st.noKais++; continue; } if (!H.length || cov < .25) { out.push(b); st.noKais++; continue; }
+    const big = H.filter(h => h.his > .6 && h.own > .07); // няколко официални сгради под едно очертание: разделяме, щом етажите се различават
+    if (!special.has(b.id) && !b.id.includes('/') && big.length > 1 && cov > .7 && big.reduce((s, h) => s + h.own, 0) > .75 && new Set(big.map(h => h.k.f)).size > 1) { for (const { k } of big) { out.push({ ...b, id: b.id + ':' + Math.round(k.x * 2) + '_' + Math.round(k.z * 2), p: k.p, a: k.a, x: k.x, z: k.z, kf: k.f, kc: k.c }); k.used = 1; st.parts++; } st.split++; for (const h of H) h.k.used = 1; continue; }
+    attr(b, H[0].k); for (const h of H) if (h.his > .25) h.k.used = 1; st.matched++; out.push(b); }
+  for (const k of K) { if (k.used || !k.p.length || !k.p.every(simple) || k.a < 16) continue; const g = grid(k.p, 20); if (g.filter(q => ras(...q) === 7).length > g.length * .2 || g.some(q => wet(...q)) || g.filter(q => ras(...q) === 5).length > g.length * .3) continue; out.push({ id: 'k' + Math.round(k.x * 2) + '_' + Math.round(k.z * 2), t: { building: FN[k.c] || 'yes' }, p: k.p, a: k.a, x: k.x, z: k.z, kf: k.f, kc: k.c }); fillPoly(k.p, 7); st.added++; }
+  for (const b of out) { b.x ??= cen(b.p[0])[0]; if (b.kc && /^(yes|residential|mixed)$/.test(b.t.building || 'yes')) b.t = { ...b.t, building: FN[b.kc] === 'mixed' ? 'apartments' : FN[b.kc] || 'yes' }; }
+  // височина над терена и цвят на покрива
+  const S = loadGrid('dsm'), I = { w: (T.w - 1) * 2, h: (T.h - 1) * 2 }, rgb = fs.readFileSync('data/raw/gov/rgb1.u8'), veg = fs.readFileSync('data/raw/gov/veg1.u8');
+  for (const b of out) { const g = grid(b.p, 90), y = [], C = [[], [], []]; let v = 0, dark = 0; for (const q of g) { const i = Math.floor(q[0] - T.ox), j = Math.floor(q[1] - T.oz); if (i < 0 || j < 0 || i >= I.w || j >= I.h) continue; const k = j * I.w + i; if (veg[k] > 100) { v++; continue; } y.push(S.at(...q) - T.at(...q)); const L = rgb[k * 3] + rgb[k * 3 + 1] + rgb[k * 3 + 2]; if (L < 200) { dark++; continue; } for (let c = 0; c < 3; c++) C[c].push(rgb[k * 3 + c]); }
+    b.dsm = y.length > 5 ? (y.sort((p, q) => p - q), y[Math.floor(y.length * .7)]) : NaN; b.veg = v / g.length; if (C[0].length > 3) b.rc = C.map(med); }
+  console.log('кадастър', st, 'сгради', out.length); return out;
+}
