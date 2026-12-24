@@ -1,26 +1,26 @@
 {
  "osmIn": 16272,
- "landmark": 10,
+ "landmark": 6,
  "invalid": 13,
  "parts": 58,
  "outlineReplaced": 20,
  "ms": 3504,
- "kept": 19793,
- "buildings": 19793,
- "inB": 4774,
+ "kept": 19797,
+ "buildings": 19797,
+ "inB": 4778,
  "heights": {
   "height": 42,
-  "levels": 1304,
+  "levels": 1309,
   "neighbours": 5988,
-  "type": 12459
+  "type": 12458
  },
  "heightsB": [
   1,
-  412,
+  417,
   1798,
-  2563
+  2562
  ],
- "skeletonOk": 13763,
+ "skeletonOk": 13767,
  "skeletonFail": 0,
  "osmTrees": 2013,
  "trees": 47159,
