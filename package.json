@@ -1,7 +1,7 @@
 {
   "name": "plovdiv-3d",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "start": "vite --open",
@@ -10,9 +10,10 @@
     "preview": "vite preview",
     "data:fetch": "node scripts/fetch.mjs",
     "data:overture": "node scripts/overture.mjs",
+    "data:relief": "node scripts/copernicus.mjs",
     "data:build": "node scripts/build.mjs",
     "data:validate": "node scripts/validate.mjs",
-    "data": "npm run data:fetch && npm run data:overture && npm run data:build && npm run data:validate"
+    "data": "npm run data:fetch && npm run data:overture && npm run data:relief && npm run data:build && npm run data:validate"
   },
   "dependencies": {
     "earcut": "^3.3.0",
@@ -25,6 +26,7 @@
     "@duckdb/node-api": "^2.0.1-r.2",
     "@types/earcut": "^3.0.0",
     "@types/three": "^0.188.0",
+    "geotiff": "^3.0.5",
     "playwright-core": "^1.66.1",
     "straight-skeleton": "^3.0.0",
     "typescript": "5.9",

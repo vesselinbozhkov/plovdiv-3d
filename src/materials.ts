@@ -48,7 +48,7 @@ vec4 acc=vec4(0.);float tw=0.;vec2 dx=dFdx(P),dy=dFdy(P);float tot=0.;for(int i=
 vec3 col=acc.rgb;float big=fbm(P*.045),mid=fbm(P*.35);col*=.78+big*.32+mid*.16;
 col=mix(col,col*vec3(1.12,1.03,.72),W[3]*smoothstep(.42,.7,big)*.8);
 float curb=smoothstep(.2,.5,W[1]*W[6]*4.);col=mix(col,vec3(.42,.41,.39),curb*.75);
-float rock=smoothstep(.16,.3,slope+(mid-.5)*.12)*(W[0]+W[3]);vec3 rc=mix(vec3(.23,.2,.17),vec3(.42,.38,.33),fbm(vec2(P.x+vW.y*1.7,P.y-vW.y*1.3)*.9));col=mix(col,rc,rock);
+float rock=smoothstep(.07,.19,slope+(mid-.5)*.13)*(W[0]+W[3]);rock=max(rock,smoothstep(.2,.34,slope));vec3 rc=mix(vec3(.23,.2,.17),vec3(.42,.38,.33),fbm(vec2(P.x+vW.y*1.7,P.y-vW.y*1.3)*.9));col=mix(col,rc,rock);
 diffuseColor.rgb=col;gR=mix(.96,.8,W[1]+W[2]*.7);float hh=acc.a;vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);gN=vec3(hx,hy,exp(-length(vViewPosition)*.05));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 g=sign(det)*(gN.x*r1+gN.y*r2)*.035*gN.z;normal=normalize(abs(det)*normal-g);}`);

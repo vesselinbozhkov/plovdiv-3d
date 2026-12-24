@@ -1,4 +1,4 @@
-// Сваля OSM (Overpass, малки плочки, кеш, повторения) и терен (Terrarium z14). Всеки отговор остава в data/raw.
+// Сваля OSM (Overpass, малки плочки, кеш, повторения). Всеки отговор остава в data/raw.
 import fs from 'node:fs';
 import { BBOX_C } from './geo.mjs';
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.osm.ch/api/interpreter'];
@@ -27,14 +27,4 @@ async function one([name, q], k) {
   console.log('FAILED', name); process.exitCode = 1;
 }
 async function osm() { let i = 0; await Promise.all([0, 1, 2].map(async k => { while (i < jobs.length) await one(jobs[i++], k); })); }
-async function terrain() {
-  const z = 14, N = 2 ** z, X = lo => Math.floor((lo + 180) / 360 * N), Y = la => Math.floor((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * N);
-  for (let x = X(w - .012); x <= X(e + .012); x++) for (let y = Y(n + .01); y <= Y(s - .01); y++) {
-    const f = `${RAW}/t_${x}_${y}.png`; if (fs.existsSync(f)) continue;
-    const r = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);
-    if (!r.ok) { console.log('terrain', x, y, r.status); process.exitCode = 1; continue; }
-    fs.writeFileSync(f, Buffer.from(await r.arrayBuffer()));
-  }
-  console.log('terrain ok');
-}
-await Promise.all([terrain(), osm()]);
+await osm();

@@ -1,44 +1,49 @@
-// Релеф: Terrarium z14 -> мрежа 4 м в локални метри, изглаждане в равното, корекция на върховете.
-import fs from 'node:fs'; import { PNG } from 'pngjs'; import { BBOX_C, project, unproject } from './geo.mjs';
-const Z = 14, N = 2 ** Z, cache = new Map();
-function px(X, Y) { const tx = X >> 8, ty = Y >> 8, k = tx + '_' + ty; let t = cache.get(k); if (!t) { t = PNG.sync.read(fs.readFileSync(`data/raw/t_${k}.png`)); cache.set(k, t); } const i = ((Y & 255) * 256 + (X & 255)) * 4, d = t.data; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; }
+// Релеф: Copernicus GLO-30 (30 м, 2021) -> мрежа 2 м. В равното махаме сградите и дърветата, по тепетата пазим формата.
+import fs from 'node:fs'; import { BBOX_C, project, unproject } from './geo.mjs';
 const cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-function dem(lat, lon) {
-  const X = (lon + 180) / 360 * N * 256 - .5, Y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * N * 256 - .5, x = Math.floor(X), y = Math.floor(Y), r = [];
-  for (let j = -1; j < 3; j++) r.push(cub(px(x - 1, y + j), px(x, y + j), px(x + 1, y + j), px(x + 2, y + j), X - x));
-  return cub(...r, Y - y);
+export const CELL = 2, MARGIN = 520;
+/** Гаусово изглаждане с три плъзгащи средни: времето не зависи от радиуса. */
+export function blur(src, w, h, s) {
+  const r = Math.max(1, Math.round((Math.sqrt(4 * s * s + 1) - 1) / 2)), pass = (a, n, m, sn, sm) => { const o = new Float32Array(a.length), k = 1 / (2 * r + 1); for (let q = 0; q < m; q++) { const at = i => a[q * sm + Math.min(n - 1, Math.max(0, i)) * sn]; let v = 0; for (let i = -r; i <= r; i++) v += at(i); for (let i = 0; i < n; i++) { o[q * sm + i * sn] = v * k; v += at(i + r + 1) - at(i - r); } } return o; };
+  for (let i = 0; i < 3; i++) src = pass(pass(src, w, h, 1, w), h, w, w, 1); return src;
 }
-function blur(src, w, h, s) {
-  const R = Math.ceil(s * 2.5), k = []; let sum = 0; for (let i = -R; i <= R; i++) { const v = Math.exp(-i * i / (2 * s * s)); k.push(v); sum += v; }
-  const pass = (a, dx, dy) => { const o = new Float32Array(a.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let i = -R; i <= R; i++) { const X = Math.min(w - 1, Math.max(0, x + i * dx)), Y = Math.min(h - 1, Math.max(0, y + i * dy)); v += a[Y * w + X] * k[i + R]; } o[y * w + x] = v / sum; } return o; };
-  return pass(pass(src, 1, 0), 0, 1);
-}
-// [име, lat, lon, височина, радиус, източник]
-export const PEAKS = [
-  ['Сахат тепе', 42.1453005, 24.7471585, 210.7, 75, 'OSM ele'],
-  ['Младежки хълм', 42.1369292, 24.731963, 284, 130, 'OSM ele'],
-  ['Небет тепе', 42.15135, 24.7527, 203, 70, 'обща справка, непроверена'],
-  ['Бунарджик', 42.14385, 24.7378, 265, 110, 'обща справка, непроверена'],
-];
-export const CELL = 4, MARGIN = 520;
+function morph(a, w, h, r, f) { const p = (s, n, m, sn, sm) => { const o = new Float32Array(s.length); for (let q = 0; q < m; q++) for (let i = 0; i < n; i++) { let v = s[q * sm + i * sn]; for (let k = -r; k <= r; k++) { const j = i + k; if (j >= 0 && j < n) v = f(v, s[q * sm + j * sn]); } o[q * sm + i * sn] = v; } return o; }; return p(p(a, w, h, 1, w), h, w, w, 1); }
+const noise = (x, z) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
 export function buildTerrain() {
-  const [x0, z1] = project(BBOX_C[0], BBOX_C[1]), [x1, z0] = project(BBOX_C[2], BBOX_C[3]);
-  const ox = Math.floor((x0 - MARGIN) / 256) * 256, oz = Math.floor((z0 - MARGIN) / 256) * 256;
-  const w = Math.ceil((x1 + MARGIN - ox) / 256) * 256 / CELL + 1, h = Math.ceil((z1 + MARGIN - oz) / 256) * 256 / CELL + 1;
-  const raw = new Float32Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) raw[j * w + i] = dem(...unproject(ox + i * CELL, oz + j * CELL));
-  const fine = blur(raw, w, h, 1.8), smooth = blur(raw, w, h, 11), g = new Float32Array(w * h);
-  // локален релеф: колко стърчи теренът над широкото си обкръжение
-  const m = new Float32Array(w * h);
-  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i, sl = Math.hypot(smooth[k + 1] - smooth[k - 1], smooth[k + w] - smooth[k - w]) / (2 * CELL); m[k] = Math.min(1, Math.max(0, (sl - .035) / .06)); }
-  const mb = blur(m, w, h, 5); for (let k = 0; k < g.length; k++) g[k] = smooth[k] + (fine[k] - smooth[k]) * Math.min(1, mb[k] * 1.4);
-  const T = { ox, oz, w, h, cell: CELL, g, report: [] };
+  const c = JSON.parse(fs.readFileSync('data/raw/cop30.json')), C = Float32Array.from(c.v);
+  // 30 м растер: „отваряне“ (най-ниското наоколо) маха сгради в равното; маска по наклон решава къде
+  const low = blur(morph(morph(C, c.w, c.h, 2, Math.min), c.w, c.h, 2, Math.max), c.w, c.h, 1.6), sm = blur(C, c.w, c.h, 1.5), m = new Float32Array(C.length);
+  for (let j = 1; j < c.h - 1; j++) for (let i = 1; i < c.w - 1; i++) { const k = j * c.w + i, sl = Math.hypot((sm[k + 1] - sm[k - 1]) / 46, (sm[k + c.w] - sm[k - c.w]) / 62), up = sm[k] - low[k]; m[k] = Math.min(1, Math.max(0, (sl - .045) / .05, (up - 6) / 5)); }
+  const mb = blur(m, c.w, c.h, 1.2), F = C.map((v, k) => low[k] + (v - low[k]) * Math.min(1, mb[k] * 1.5));
+  const px = (i, j) => F[Math.min(c.h - 1, Math.max(0, j)) * c.w + Math.min(c.w - 1, Math.max(0, i))], dem = (la, lo) => { const u = (lo - c.lon0) / c.dx, v = (la - c.lat0) / c.dy, x = Math.floor(u), y = Math.floor(v), r = []; for (let j = -1; j < 3; j++) r.push(cub(px(x - 1, y + j), px(x, y + j), px(x + 1, y + j), px(x + 2, y + j), u - x)); return cub(...r, v - y); };
+  const [x0, z1] = project(BBOX_C[0], BBOX_C[1]), [x1, z0] = project(BBOX_C[2], BBOX_C[3]), ox = Math.floor((x0 - MARGIN) / 256) * 256, oz = Math.floor((z0 - MARGIN) / 256) * 256;
+  const w = Math.ceil((x1 + MARGIN - ox) / 256) * 256 / CELL + 1, h = Math.ceil((z1 + MARGIN - oz) / 256) * 256 / CELL + 1, g0 = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) g0[j * w + i] = dem(...unproject(ox + i * CELL, oz + j * CELL));
+  const g = blur(g0, w, h, 3), T = { ox, oz, w, h, cell: CELL, g, report: [] };
   T.at = (x, z) => { const u = Math.min(w - 1.001, Math.max(0, (x - ox) / CELL)), v = Math.min(h - 1.001, Math.max(0, (z - oz) / CELL)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * w + i; return a + b <= 1 ? g[k] + (g[k + 1] - g[k]) * a + (g[k + w] - g[k]) * b : g[k + w + 1] + (g[k + w] - g[k + w + 1]) * (1 - a) + (g[k + 1] - g[k + w + 1]) * (1 - b); };
-  for (const [name, la, lo, ele, R, src] of PEAKS) {
-    let [px, pz] = project(la, lo), best = -1e9, bx = px, bz = pz; for (let dx = -48; dx <= 48; dx += 8) for (let dz = -48; dz <= 48; dz += 8) { const q = T.at(px + dx, pz + dz); if (q > best) { best = q; bx = px + dx; bz = pz + dz; } }
-    const d = ele - best; T.report.push({ name, dem: +best.toFixed(1), target: ele, src });
-    if (Math.abs(d) < .3) continue;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = Math.hypot(ox + i * CELL - bx, oz + j * CELL - bz) / R; if (r < 2) g[j * w + i] += d * Math.exp(-r * r * 1.8) * (r > 1.5 ? (2 - r) * 2 : 1); }
-  }
+  T.each = (xa, za, xb, zb, f) => { for (let j = Math.max(0, Math.ceil((za - oz) / CELL)); j <= Math.min(h - 1, Math.floor((zb - oz) / CELL)); j++) for (let i = Math.max(0, Math.ceil((xa - ox) / CELL)); i <= Math.min(w - 1, Math.floor((xb - ox) / CELL)); i++) f(j * w + i, ox + i * CELL, oz + j * CELL); };
+  T.slope = (x, z, e = 4) => Math.hypot(T.at(x + e, z) - T.at(x - e, z), T.at(x, z + e) - T.at(x, z - e)) / (2 * e); T.noise = noise;
+  for (const [name, la, lo, ele] of [['Сахат тепе', 42.1453005, 24.7471585, 210.7], ['Младежки хълм', 42.1369292, 24.731963, 284]]) { const [X, Z] = project(la, lo); let best = -1e9; T.each(X - 50, Z - 50, X + 50, Z + 50, k => { best = Math.max(best, g[k]); }); T.report.push({ name, dem: +best.toFixed(1), osm: ele }); }
   return T;
+}
+/** Най-близка точка от начупена линия: [разстояние, дължина до нея, страна (+ е надясно по посоката)]. */
+export function nearLine(x, z, c) { let D = 1e9, S = 0, sd = 0, acc = 0; for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i], ux = b[0] - a[0], uz = b[1] - a[1], L = Math.hypot(ux, uz) || 1e-6, t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (L * L))), d = Math.hypot(x - a[0] - t * ux, z - a[1] - t * uz); if (d < D) { D = d; S = acc + t * L; sd = Math.sign(ux * (z - a[1]) - uz * (x - a[0])); } acc += L; } return [D, S, sd]; }
+const box = (c, r) => [Math.min(...c.map(p => p[0])) - r, Math.min(...c.map(p => p[1])) - r, Math.max(...c.map(p => p[0])) + r, Math.max(...c.map(p => p[1])) + r];
+export const lenOf = c => c.reduce((s, p, i) => i ? s + Math.hypot(p[0] - c[i - 1][0], p[1] - c[i - 1][1]) : 0, 0);
+/** Скали и подпорни стени: теренът отляво е по-висок (правило на OSM: дясната страна е ниската). */
+export function ledges(T, list) { for (const { c, h } of list) { const R = 7 + h * 2.2, L = lenOf(c), P = [...c]; let d = 0, n = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 3, nz = (b[0] - a[0]) / l * 3, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; d += (T.at(x - nx, z - nz) - T.at(x + nx, z + nz)) * l; n += l; } const e = Math.max(0, h - d / n); if (e < .1) continue; T.each(...box(c, R), (k, x, z) => { const [D, S, sd] = nearLine(x, z, c); if (D > R) return; const q = (1 - D / R) ** 2 * Math.min(1, S / 3, (L - S) / 3); T.g[k] -= sd * e * .5 * q * Math.min(1, D / 1); }); } }
+/** Стълбите като измервания: разликата между двата края трябва да е колкото стъпалата. */
+export function fitStairs(T, st, sweeps = 40) { for (let it = 0; it < sweeps; it++) for (const s of st) { const d = T.at(...s.hi) - T.at(...s.lo), e = s.min ? Math.max(0, s.rise - d) : s.rise - d; if (Math.abs(e) < .04) continue; const D = Math.max(1.5, Math.hypot(s.hi[0] - s.lo[0], s.hi[1] - s.lo[1])), R = Math.min(34, Math.max(5, D * 1.1)), dd = 1 - Math.exp(-D * D / (R * R * .5)), q = Math.max(-1.5, Math.min(1.5, e * .6 / dd)); for (const [p, a] of [[s.hi, q * .6], [s.lo, -q * .4]]) T.each(p[0] - R * 1.6, p[1] - R * 1.6, p[0] + R * 1.6, p[1] + R * 1.6, (k, x, z) => { const r = ((x - p[0]) ** 2 + (z - p[1]) ** 2) / (R * R * .5); if (r < 5.2) T.g[k] += a * (Math.exp(-r) - .0055); }); } }
+/** Улиците са равни напречно и плавни надлъж. */
+export function levelRoads(T, lines) { const N = new Float32Array(T.g.length), W = new Float32Array(T.g.length); for (const l of lines) { const L = lenOf(l.c); if (L < 3) continue; const n = Math.max(2, Math.ceil(L / 2)), p = []; let i = 1, acc = 0; for (let k = 0; k <= n; k++) { const s = L * k / n; let a = l.c[i - 1], b = l.c[i], q = Math.hypot(b[0] - a[0], b[1] - a[1]); while (s > acc + q + 1e-6 && i < l.c.length - 1) { acc += q; i++; a = l.c[i - 1]; b = l.c[i]; q = Math.hypot(b[0] - a[0], b[1] - a[1]); } const t = q ? Math.min(1, (s - acc) / q) : 0; p.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    let y = p.map(q => T.at(...q)); const e0 = y[0], e1 = y.at(-1); for (let it = 0; it < 12; it++) { y = y.map((v, k) => k && k < n ? (y[k - 1] + 2 * v + y[k + 1]) / 4 : v); y[0] = e0; y[n] = e1; } const r0 = l.w / 2 + 1, r1 = r0 + 3.5; p.forEach((q, k) => T.each(q[0] - r1, q[1] - r1, q[0] + r1, q[1] + r1, (c, x, z) => { const d = Math.hypot(x - q[0], z - q[1]); if (d > r1) return; const near = Math.exp(-d * d / 6) + 1e-4, a = d < r0 ? 1 : 1 - (d - r0) / 3.5; N[c] += y[k] * near; W[c] += near; if (a > (l._a ??= new Map()).get(c) || !l._a.has(c)) l._a.set(c, a); })); }
+  const A = new Float32Array(T.g.length); for (const l of lines) if (l._a) { for (const [c, a] of l._a) A[c] = Math.max(A[c], a); delete l._a; } for (let c = 0; c < A.length; c++) if (A[c]) T.g[c] += (N[c] / W[c] - T.g[c]) * A[c]; }
+/** Стълбите лягат точно: теренът минава малко под стъпалата. */
+/** Теренът под стълбите: всяка клетка следва най-близката стълба, а под самото рамо никога не е над никоя от тях. Краищата стъпват на площадка с височината на стълбата. */
+export function carveStairs(T, st) {
+  const E = new Map(); // площадки в краищата
+  for (const s of st) for (const [e, q, y] of [[s.c[0], s.c[1], s.y0], [s.c.at(-1), s.c.at(-2), s.y1]]) { const l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1, m = [e[0] + (e[0] - q[0]) / l * 1.2, e[1] + (e[1] - q[1]) / l * 1.2], r0 = 2.6, r1 = r0 + 2 + Math.abs(T.at(...m) - y) * 1.6; T.each(m[0] - r1, m[1] - r1, m[0] + r1, m[1] + r1, (k, x, z) => { const D = Math.hypot(x - m[0], z - m[1]); if (D > r1) return; const w = D < r0 ? 1 : (1 - (D - r0) / (r1 - r0)) ** 2, o = E.get(k) || [0, 0, 0]; const v = w / (Math.hypot(x - e[0], z - e[1]) ** 3 + .1); o[0] += v; o[1] += v * y; o[2] = Math.max(o[2], w); E.set(k, o); }); }
+  for (const [k, [v, vy, w]] of E) if (v > 0) T.g[k] += (vy / v - T.g[k]) * w;
+  const B = new Map(); for (const s of st) { const L = lenOf(s.c), r0 = s.w / 2 + 1.6, r1 = r0 + 3; T.each(...box(s.c, r1), (k, x, z) => { const [D, S] = nearLine(x, z, s.c); if (D > r1 || S < .4 && D > .5 || S > L - .4 && D > .5) return; const y = s.y0 + (s.y1 - s.y0) * S / L - .28, a = D < r0 ? 1 : 1 - (D - r0) / 3, o = B.get(k); if (!o) B.set(k, [D, y, a, D < r0 ? y : 1e9]); else { o[3] = Math.min(o[3], D < r0 ? y : 1e9); if (D < o[0]) { o[0] = D; o[1] = y; o[2] = a; } } }); }
+  for (const [k, [, y, a, cap]] of B) T.g[k] = Math.min(T.g[k] + (y - T.g[k]) * a, cap);
 }

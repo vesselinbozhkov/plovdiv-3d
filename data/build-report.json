@@ -23,37 +23,38 @@
  "skeletonOk": 13767,
  "skeletonFail": 0,
  "osmTrees": 2013,
- "trees": 47159,
- "lamps": 2777,
- "steps": 578,
+ "trees": 48519,
+ "lamps": 2751,
+ "steps": 462,
+ "stairs": {
+  "under": 70,
+  "terrain": 383,
+  "porch": 28,
+  "bridge": 36,
+  "counted": 250
+ },
+ "roads": {
+  "passages": 189,
+  "trimmed": 5,
+  "indoor": 71,
+  "dropped": 0,
+  "shifted": 1006
+ },
+ "rocks": 5373,
  "walls": 284,
  "bridges": 68,
  "tiles": 672,
- "MB": 10.3,
+ "MB": 11.2,
  "peaks": [
   {
    "name": "Сахат тепе",
-   "dem": 198.1,
-   "target": 210.7,
-   "src": "OSM ele"
+   "dem": 217.1,
+   "osm": 210.7
   },
   {
    "name": "Младежки хълм",
-   "dem": 264,
-   "target": 284,
-   "src": "OSM ele"
-  },
-  {
-   "name": "Небет тепе",
-   "dem": 186.6,
-   "target": 203,
-   "src": "обща справка, непроверена"
-  },
-  {
-   "name": "Бунарджик",
-   "dem": 243.3,
-   "target": 265,
-   "src": "обща справка, непроверена"
+   "dem": 283.6,
+   "osm": 284
   }
  ],
  "invalidIds": [
