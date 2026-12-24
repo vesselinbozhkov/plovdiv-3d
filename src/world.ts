@@ -1,3 +1,4 @@
+import { inStreet } from './glavnata';
 import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh';
 import { groundMaterial, facadeMaterial, roofMaterial, plain, lit, U } from './materials'; import { inRing } from './geo'; import { Mesher } from './builder';
 export interface Collider { bvh: MeshBVH; box: THREE.Box3 }
@@ -33,7 +34,7 @@ export class World {
     if (r.bmp) { const tx = new THREE.CanvasTexture(r.bmp); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 8; const u = (t.ground!.material as any).userData.splat; const old = u.value; u.value = tx; if (old !== BLANK) { old.image?.close?.(); old.dispose(); } t.splat = size; }
     if (r.wall) { const g = new THREE.Group(); if (t.g) { this.scene.remove(t.g); t.g.traverse((o: any) => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
       for (const [q, m] of [['wall', this.mats.wall], ['roof', this.mats.roof], ['det', this.mats.det]] as any) if (r[q].i.length) { const me = new THREE.Mesh(this.geo(r[q], q === 'wall'), m); me.castShadow = me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); if (q === 'det') t.det = me; }
-      this.plantTrees(t, g, r.trees); t.lamps = this.dry(r.lamps, 4); this.lamps(t, g, t.lamps); if (r.col) { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(r.col.pos, 3)); const bvh = MeshBVH.deserialize(r.col.bvh, bg, { setIndex: true }); bg.computeBoundingBox(); t.col = { bvh, box: bg.boundingBox! }; } t.names = r.names; t.g = g; if (t.near < 0) this.loaded++; t.near = near; this.scene.add(g); }
+      this.plantTrees(t, g, r.trees); t.lamps = this.dry(r.lamps, 4); this.lamps(t, g, r.near ? t.lamps.filter((_: number, i: number) => { const k = i - i % 4; return !inStreet(t.lamps![k], t.lamps![k + 2]); }) : t.lamps); if (r.col) { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(r.col.pos, 3)); const bvh = MeshBVH.deserialize(r.col.bvh, bg, { setIndex: true }); bg.computeBoundingBox(); t.col = { bvh, box: bg.boundingBox! }; } t.names = r.names; t.g = g; if (t.near < 0) this.loaded++; t.near = near; this.scene.add(g); }
     t.busy = false; this.active--;
   }
   update(cam: THREE.Vector3) {

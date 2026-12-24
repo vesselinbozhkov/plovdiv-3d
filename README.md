@@ -41,6 +41,7 @@ npm start
 | `node scripts/climb.mjs 0` | качва и слиза по стълби и минава през проходи под сгради; части 0, 1 и 2 са различни извадки |
 | `node scripts/mem.mjs 60` | следи паметта при 60 пренасяния |
 | `node scripts/ui.mjs` | проверява менюто, клавишите и всички места за пренасяне |
+| `node scripts/pilot.mjs` | изминава отсечката на Главната в двете посоки |
 | `node scripts/perf.mjs 1` | мери кадрите при 1920×1080 |
 
 Командите от `route.mjs` надолу искат пуснат сървър и Google Chrome. Друг адрес се задава с променливата `URL`.
@@ -61,7 +62,7 @@ Radeon RX 5600 XT, 1920×1080, средно качество, движеща с�
 
 ## Точност и източници
 
-Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите: [docs/references.md](docs/references.md).
+Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите и снимките, по които е направена отсечката на Главната (Mapillary, Wikimedia Commons): [docs/references.md](docs/references.md).
 
 - Сгради, улици, дървета: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)
 - Допълнителни сгради: [Overture Maps](https://overturemaps.org), контури от Microsoft, ODbL
