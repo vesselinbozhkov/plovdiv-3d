@@ -1,0 +1,74 @@
+{
+ "osmIn": 16272,
+ "landmark": 10,
+ "invalid": 13,
+ "parts": 58,
+ "outlineReplaced": 20,
+ "ms": 3504,
+ "kept": 19793,
+ "buildings": 19793,
+ "inB": 4774,
+ "heights": {
+  "height": 42,
+  "levels": 1304,
+  "neighbours": 5988,
+  "type": 12459
+ },
+ "heightsB": [
+  1,
+  412,
+  1798,
+  2563
+ ],
+ "skeletonOk": 13763,
+ "skeletonFail": 0,
+ "osmTrees": 2013,
+ "trees": 47159,
+ "lamps": 2777,
+ "steps": 578,
+ "walls": 290,
+ "bridges": 68,
+ "tiles": 672,
+ "MB": 10.3,
+ "peaks": [
+  {
+   "name": "Сахат тепе",
+   "dem": 198.1,
+   "target": 210.7,
+   "src": "OSM ele"
+  },
+  {
+   "name": "Младежки хълм",
+   "dem": 264,
+   "target": 284,
+   "src": "OSM ele"
+  },
+  {
+   "name": "Небет тепе",
+   "dem": 186.6,
+   "target": 203,
+   "src": "обща справка, непроверена"
+  },
+  {
+   "name": "Бунарджик",
+   "dem": 243.3,
+   "target": 265,
+   "src": "обща справка, непроверена"
+  }
+ ],
+ "invalidIds": [
+  "w496275074:underground",
+  "w1066898156:underground",
+  "w136325616:underground",
+  "w1445965760:underground",
+  "w1451111291:underground",
+  "w490471851:underground",
+  "w1546022164",
+  "w1183635574:underground",
+  "w1448356118:underground",
+  "w377464613:underground",
+  "w419429357:underground",
+  "w1473389286:underground",
+  "n4676091680"
+ ]
+}
