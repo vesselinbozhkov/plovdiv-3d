@@ -11,6 +11,7 @@
     "data:fetch": "node scripts/fetch.mjs",
     "data:overture": "node scripts/overture.mjs",
     "data:relief": "node scripts/copernicus.mjs",
+    "data:materials": "node scripts/materials.mjs && node scripts/models.mjs && python -I scripts/materials.py",
     "data:build": "node scripts/build.mjs",
     "data:validate": "node scripts/validate.mjs",
     "data": "npm run data:fetch && npm run data:overture && npm run data:relief && npm run data:build && npm run data:validate"

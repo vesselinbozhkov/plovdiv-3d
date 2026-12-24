@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
 export const U = { uNight: { value: 0 }, uTime: { value: 0 }, uDetail: { value: 1 } };
-const NOISE = `
+export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.25+vn(p*4.1+3.3)*.125+.0625;}`;
+/** Споделени сканирани материали; пълнят се от src/hero.ts. */
+export const PBR: any = { uDif: { value: null }, uNor: { value: null }, uArm: { value: null }, uMean: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3(.2, .2, .2)) } };
+{ for (const k of ['uDif', 'uNor', 'uArm']) { const t = new THREE.DataArrayTexture(new Uint8Array(20).fill(128), 1, 1, 5); t.needsUpdate = true; PBR[k].value = t; } }
 let csm: CSM | null = null; const all: THREE.Material[] = [];
 export const setCSM = (c: CSM) => { csm = c; };
 export function lit<T extends THREE.MeshStandardMaterial>(m: T, patch?: (s: any) => void, key = ''): T {
@@ -30,6 +33,8 @@ function layers() {
   const t = new THREE.DataArrayTexture(data, N, N, 8); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 let LAY: THREE.DataArrayTexture;
+/** Вкарва сканираните повърхности в слоевете на настилките: [слой, картина, среден цвят]. */
+export function groundScans(im: Record<string, ImageBitmap>) { LAY ??= layers(); const N = 512, D = LAY.image.data as Uint8Array, cv = new OffscreenCanvas(N, N), g = cv.getContext('2d', { willReadFrequently: true })!; for (const [l, k, r, gg, b, keep] of [[2, 'granite', 146, 143, 135, 0], [6, 'granite', 126, 124, 118, 0], [4, 'brick', 118, 114, 106, 0], [3, 'grass', 66, 98, 40, .12], [0, 'grass', 104, 106, 70, .2]] as [number, string, number, number, number, number][]) { if (!im[k]) continue; g.drawImage(im[k], 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; m /= d.length / 4 * 3; for (let i = 0; i < N * N; i++) { const o = (l * N * N + i) * 4, v = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3 / m, q = [r, gg, b]; for (let c = 0; c < 3; c++) { const t = q[c] * Math.pow(v, l === 2 || l === 6 ? .75 : 1) * (1 - keep) + keep * d[i * 4 + c] * q[c] / m; D[o + c] = Math.min(255, t); } D[o + 3] = Math.min(255, v * 125); } } LAY.needsUpdate = true; }
 export function groundMaterial(splat: THREE.Texture, holes: number[][][]) {
   LAY ??= layers(); const m = new THREE.MeshStandardMaterial({ roughness: .95 }); const su = { value: splat }; m.userData.splat = su;
   const pts: THREE.Vector2[] = []; const cnt: number[] = []; for (const h of holes) { cnt.push(h.length); for (const p of h) pts.push(new THREE.Vector2(p[0], p[1])); }
@@ -57,9 +62,9 @@ diffuseColor.rgb=col;gR=mix(.96,.8,W[1]+W[2]*.7);float hh=acc.a;vec3 dpx=dFdx(vV
 export function facadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
   return lit(m, s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF;attribute vec4 aG;varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aF;vG=aG;vP=position;vN2=normal;');
+    Object.assign(s.uniforms, PBR); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF;attribute vec4 aG;varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aF;vG=aG;vP=position;vN2=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;uniform float uNight;uniform float uDetail;${NOISE}
+varying vec4 vF;varying vec4 vG;varying vec3 vP;varying vec3 vN2;uniform float uNight;uniform float uDetail;precision highp sampler2DArray;uniform sampler2DArray uDif,uNor;uniform vec3 uMean[5];${NOISE}
 float fR;vec3 fNW;vec3 fE;
 float rect(vec2 p,vec2 h,vec2 a){vec2 d=abs(p)-h;return (1.-smoothstep(-a.x,a.x,d.x))*(1.-smoothstep(-a.y,a.y,d.y));}`)
       .replace('#include <color_fragment>', `
@@ -67,7 +72,8 @@ int st=int(floor(vG.x+.01));bool shop=fract(vG.x+.01)>.4;float seed=vG.y,H=vG.z,
 vec3 base=vColor.rgb;vec3 N=normalize(vN2);vec3 T=normalize(vec3(N.z,0.,-N.x));fNW=N;fR=.92;fE=vec3(0.);
 float fl=floor(v/fh);vec2 id=vec2(floor(vF.x),fl);vec2 p=vec2((fract(vF.x)-.5)*bw,v-fl*fh);vec2 aa=max(vec2(fwidth(vF.x)*bw,fwidth(v)),vec2(.0008))*.7;float far=smoothstep(.12,.7,max(aa.x,aa.y));
 float grime=fbm(vec2(dot(vP.xz,T.xz),vP.y)*vec2(.55,.35)+seed);float fine=vn(vec2(dot(vP.xz,T.xz),vP.y)*vec2(9.))*.6+vn(vec2(dot(vP.xz,T.xz),vP.y)*vec2(31.))*.4;
-vec3 col=base*(.84+.24*grime)*(.95+.08*fine);
+vec2 guv=vec2(dot(vP.xz,T.xz),vP.y);vec3 tx=mix(texture(uDif,vec3(guv/2.,0.)).rgb,texture(uDif,vec3(guv.yx*.19+.31,0.)).rgb,.45)/uMean[0];float strk=smoothstep(.44,.78,fbm(guv*vec2(2.6,.22)+seed));
+vec3 col=base*(.8+.3*grime)*mix(vec3(1.),tx,.95)*(1.-.2*strk);{vec3 n0=texture(uNor,vec3(guv/2.,0.)).xyz*2.-1.;fNW=normalize(T*n0.x+vec3(0.,1.,0.)*n0.y+N*n0.z);}
 float gx=dot(vP.xz,T.xz);
 if(st==5){vec2 j=abs(vec2(fract(vF.x)-.5,0.));float s1=1.-smoothstep(.0,.03+aa.x,(.5-j.x)*bw),s2=1.-smoothstep(0.,.03+aa.y,min(p.y,fh-p.y));col*=1.-.38*max(s1,s2)*(1.-far);col*=.92+.13*h21(id+seed);}
 if(st==10){vec2 b=vec2(gx/.7+floor(vP.y/.34)*.5,vP.y/.34);vec2 q=abs(fract(b)-.5);float jn=max(smoothstep(.46,.5,q.x),smoothstep(.4,.5,q.y));col*=(.86+.24*h21(floor(b)))*(1.-.3*jn*(1.-far));}
@@ -107,10 +113,10 @@ diffuseColor.rgb=col;`)
 export function roofMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88 });
   return lit(m, s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vN2=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;${NOISE}\nfloat rH;`).replace('#include <color_fragment>', `
-vec3 N=normalize(vN2);vec3 col=vColor.rgb;rH=0.;float b=fbm(vP.xz*.5);if(N.y<.985){vec2 dn=normalize(N.xz);vec2 al=vec2(-dn.y,dn.x);float u=dot(vP.xz,al)/.22,w=dot(vP.xz,dn)/.34;float f=max(fwidth(u),fwidth(w));float k=1.-smoothstep(.25,.8,f);vec2 id=vec2(floor(u),floor(w));float wave=.5+.5*cos((fract(u)-.5)*6.283),st=fract(w);rH=(wave*.7+st*.5)*k;col*=mix(.93,.55+.5*wave*(.65+.35*(1.-smoothstep(.85,1.,st))),k)*(.85+.3*h21(id)*k+.15*(1.-k));col=mix(col,vec3(.3,.29,.22),smoothstep(.55,.8,b)*.4);}else col*=.75+.5*b;diffuseColor.rgb=col;`)
-      .replace('#include <normal_fragment_maps>', `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(rH),hy=dFdy(rH);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 g=sign(det)*(hx*r1+hy*r2)*.05;normal=normalize(abs(det)*normal-g);}`);
+    Object.assign(s.uniforms, PBR); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vN2=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;precision highp sampler2DArray;uniform sampler2DArray uDif,uNor;uniform vec3 uMean[5];${NOISE}\nfloat rH;vec3 rN;`).replace('#include <color_fragment>', `
+vec3 N=normalize(vN2);rN=N;vec3 col=vColor.rgb;rH=0.;float b=fbm(vP.xz*.5);if(N.y<.985){vec2 dn=normalize(N.xz);vec2 al=vec2(-dn.y,dn.x);vec3 rT=vec3(al.x,0.,al.y),rB=normalize(cross(N,rT));vec2 a=vec2(dot(vP,rT),dot(vP,rB))/2.5;vec3 t=texture(uDif,vec3(a,3.)).rgb;t=mix(vec3(dot(t,vec3(.33))),t,.62);float lm=dot(t,vec3(.33))/dot(uMean[3],vec3(.33));col=mix(t*(.75+.5*dot(col,vec3(.33))/.12),col*lm,.55)*(.72+.5*b)*vec3(.93,.97,1.);col=mix(col,vec3(.2,.19,.14)*lm,smoothstep(.52,.8,b)*.4);vec3 n=texture(uNor,vec3(a,3.)).xyz*2.-1.;rN=normalize(rT*n.x+rB*n.y+N*n.z);}else col*=.75+.5*b;diffuseColor.rgb=col;`)
+      .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(rN,0.)).xyz);');
   }, 'roof');
 }
 export const plain = (o: THREE.MeshStandardMaterialParameters = {}) => lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;${NOISE}`).replace('#include <color_fragment>', 'diffuseColor.rgb=vColor.rgb*(.74+.3*fbm(vec2(vP.x+vP.z*.8,vP.y*1.3+vP.z*.6)*.9)+.18*fbm(vec2(vP.x-vP.z,vP.y+vP.x*.3)*6.));'); }, 'plain' + (o.side ?? ''));
