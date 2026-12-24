@@ -1,7 +1,7 @@
 # Учи очакваната ширина и тежестите на street-widths.py по улиците, премерени на око; отчита кръстосана грешка (улицата не е виждана при ученето).
 import json, sys, glob, importlib.util, numpy as np
 sp = importlib.util.spec_from_file_location('sw', 'scripts/street-widths.py'); sw = importlib.util.module_from_spec(sp); sp.loader.exec_module(sw)
-A = {(a['id'], a['k']): a for a in json.load(open('data/raw/gov/axes.json'))}; M = [m for f in ('data/street-manual-tune.json', 'data/street-manual-check.json', 'data/street-manual-3.json') for m in json.load(open(f))]
+A = {(a['id'], a['k']): a for a in json.load(open('data/raw/gov/axes.json'))}; M = [m for f in ('data/street-manual-tune.json', 'data/street-manual-check.json', 'data/street-manual-3.json', 'data/street-manual-4.json') for m in json.load(open(f))]
 S = [(A[(m[0], m[1])], m) for m in M]; PF = [sw.prof(a) for a, _ in S]; Y = np.array([m[3] - m[2] for _, m in S]); OY = np.array([(m[3] + m[2]) / 2 for _, m in S]); XP = np.array([sw.pfeat(a) for a, _ in S]); rng = np.random.default_rng(5)
 def ridge(X, y, l=1.2): R = np.eye(X.shape[1]) * l; R[0, 0] = 1e-6; return np.linalg.solve(X.T @ X + R, X.T @ y)
 def pred(W, F, w0): return sw.combine(F, W[:9], w0, W[9], W[10], W[11])

@@ -5,6 +5,8 @@ sp = importlib.util.spec_from_file_location('sw', 'scripts/street-widths.py'); s
 A = json.load(open(sw.G + '/axes.json')); random.seed(int(sys.argv[1])); F = ImageFont.truetype('arial.ttf', 17)
 reg = lambda a: (int((a['s'][0][0] + 3584) // 1800), int((a['s'][0][1] + 2560) // 1550)); pool = {}; random.shuffle(A)
 for a in A:
+    x, z = a['s'][len(a['s']) // 2][:2]
+    if abs(x) > 3570 or z < -2546 or z > 3570: continue # извън рамката на модела
     if len(a['s']) < 45 or a['br'] or a['cls'] == 'service' or a['cls'].endswith('_link'): continue
     if sw.prof(a)[2][48:73].mean() > (.62 if len(sys.argv) < 4 else .8): pool.setdefault((a['cls'] if a['cls'] in ('primary', 'secondary', 'tertiary', 'pedestrian') else 'местна', reg(a)), []).append(a)
     if sum(map(len, pool.values())) > 900: break

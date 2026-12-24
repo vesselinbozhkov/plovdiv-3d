@@ -20,5 +20,7 @@ export function mergeKais({ T, B, box, inPoly, simple, clean, special, ras, fill
   const S = loadGrid('dsm'), I = { w: (T.w - 1) * 2, h: (T.h - 1) * 2 }, rgb = fs.readFileSync('data/raw/gov/rgb1.u8'), veg = fs.readFileSync('data/raw/gov/veg1.u8');
   for (const b of out) { const g = grid(b.p, 90), y = [], C = [[], [], []]; let v = 0, dark = 0; for (const q of g) { const i = Math.floor(q[0] - T.ox), j = Math.floor(q[1] - T.oz); if (i < 0 || j < 0 || i >= I.w || j >= I.h) continue; const k = j * I.w + i; if (veg[k] > 100) { v++; continue; } y.push(S.at(...q) - T.at(...q)); const L = rgb[k * 3] + rgb[k * 3 + 1] + rgb[k * 3 + 2]; if (L < 200) { dark++; continue; } for (let c = 0; c < 3; c++) C[c].push(rgb[k * 3 + c]); }
     b.dsm = y.length > 5 ? (y.sort((p, q) => p - q), y[Math.floor(y.length * .7)]) : NaN; b.veg = v / g.length; if (C[0].length > 3) b.rc = C.map(med); }
+  // подземни гаражи, подлези и складове: в кадастъра са сгради, но над тях няма нищо; и сгради, които излизат извън рамката
+  { const n = out.length, W = (T.w - 1) * 2, H = (T.h - 1) * 2, keep = out.filter(b => !(b.id[0] === 'k' && (b.kf < 0 || b.dsm < 1.2 && b.a > 100 && !(b.kf > 2))) && b.p[0].every(q => q[0] > T.ox + 3 && q[1] > T.oz + 3 && q[0] < T.ox + W - 3 && q[1] < T.oz + H - 3)); out.length = 0; for (const b of keep) out.push(b); st.underground = n - out.length; }
   console.log('кадастър', st, 'сгради', out.length); return out;
 }
