@@ -14,6 +14,9 @@
     "data:materials": "node scripts/materials.mjs && node scripts/models.mjs && python -I scripts/materials.py",
     "data:build": "node scripts/build.mjs",
     "data:validate": "node scripts/validate.mjs",
+    "check:relief": "node scripts/control.mjs",
+    "check:widths": "node scripts/street-final.mjs",
+    "check:walk": "node scripts/wander.mjs",
     "data": "npm run data:fetch && npm run data:overture && npm run data:relief && npm run data:build && npm run data:validate"
   },
   "dependencies": {

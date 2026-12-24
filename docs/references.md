@@ -31,3 +31,18 @@
 ## Материали и модели
 
 От [Poly Haven](https://polyhaven.com), лиценз CC0 (свободни за всякаква употреба): `painted_plaster_wall`, `granite_tile`, `brick_pavement_02`, `clay_roof_tiles_02`, `roof_slates_02`, `bark_platanus`, `sparse_grass`, `outdoor_table_chair_set_01`, `metal_trash_can`, `potted_plant_01`. Свалени, но неизползвани: `shrub_sorrel_01` (твърде дребен) и `hansaplatz` (слънцето в него е неподвижно). Повърхностите са истински сканирани материали, но не от самите сгради.
+
+## Данни, свалени за преработката (декември 2026)
+
+Общо около 1 GB в `data/raw`; не влизат в git.
+
+| Източник | За какво | Лиценз | Размер |
+|---|---|---|---|
+| Министерство на земеделието и храните, ИНСПАЙЪР: `Dem_2024`, `Dem_2021`, въздушни снимки 2024 | терен, голи скали, ширини, настилки, дървета | „No conditions apply to access and use“ | 496 MB |
+| [АГКК, отворени данни](https://kais.cadastre.bg/bg/OpenData): сгради и имоти, без собственост | очертания, етажи, улични имоти, дворове | отворени данни | 46 MB |
+| NASA ICESat-2 ATL08 чрез OpenAltimetry | контролни точки, само за проверка | отворени данни на NASA | под 5 MB |
+| GEDI (копие в Zenodo) | пробна проверка на релефа, не участва в модела | CC BY 4.0 | 316 MB |
+| OpenStreetMap, Overture | улици, стълби, дървета, допълнителни сгради | ODbL | около 60 MB |
+| Mapillary: Kristiqn, ivanatora, neau, artenovis9020, ivanov, batvanyu, ivanbranco | 45 снимки за сравнение, само за гледане | CC BY-SA 4.0 | 36 MB |
+
+Проверени и неизползвани: FABDEM (само нетърговски лиценз), SlideRule (иска профил), Google Earth и Street View (условията не позволяват).

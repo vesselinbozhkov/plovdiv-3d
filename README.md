@@ -34,10 +34,14 @@ npm start
 |---|---|
 | `npm run build` | проверка на типовете и продукционна версия в `dist` |
 | `npm run preview` | пуска продукционната версия на порт 5189 |
-| `npm run data:build` | прави наново плочките от свалените данни (около 45 s) |
+| `npm run data:build` | прави наново плочките от свалените данни (около 2 минути) |
 | `npm run data:materials` | сваля сканираните материали (70 MB) и ги смалява; иска Python с Pillow |
 | `npm run data:validate` | сравнява модела с OSM |
 | `npm run data` | сваля всичко наново и го обработва; иска интернет |
+| `npm run check:relief` | грешката на терена в 50 независими контролни точки |
+| `npm run check:widths` | ширината на 44 улици срещу мярка на око по въздушната снимка |
+| `npm run check:walk` | върви по улиците от 40 случайни места в целия град и търси засядане, пропадане и невъзможни наклони (по-бързо на части: `node scripts/wander.mjs 0/3`) |
+| `node scripts/compare.mjs snimki/ПАПКА` | кадри от точките и посоките на 45 открити снимки |
 | `node scripts/route.mjs` | изминава маршрута Джумая → Капана → Стария град → театъра → Небет тепе |
 | `node scripts/climb.mjs 0` | качва и слиза по стълби и минава през проходи под сгради; части 0, 1 и 2 са различни извадки |
 | `node scripts/mem.mjs 60` | следи паметта при 60 пренасяния |
@@ -45,11 +49,21 @@ npm start
 | `node scripts/pilot.mjs` | изминава отсечката на Главната в двете посоки |
 | `node scripts/perf.mjs 1` | мери кадрите при 1920×1080 |
 
-Командите от `route.mjs` надолу искат пуснат сървър и Google Chrome. Друг адрес се задава с променливата `URL`.
+Командите от `check:walk` надолу искат пуснат сървър и Google Chrome. Друг адрес се задава с променливата `URL`.
 
 ## Измерено
 
-Radeon RX 5600 XT, 1920×1080, средно качество, движеща се камера, Chrome без прозорец и без ограничение от екрана: средно 59–84 кадъра в секунда на шест места, най-бавно е на Главната. Най-бавният 1% от кадрите е около 30. Зареждане: около 9 s. На по-слаба машина избери ниско качество.
+Radeon RX 5600 XT, 1920×1080, средно качество, движеща се камера, Chrome без прозорец и без ограничение от екрана: средно 80–121 кадъра в секунда на шест места, най-бавният 1% от кадрите е 32–66. Зареждане: около 9 s. На по-слаба машина избери ниско качество.
+
+## Данните наново
+
+Освен `npm run data` са нужни:
+
+1. `node scripts/gov.mjs`: терен, повърхнина и въздушни снимки от държавните услуги; после `scripts/ortho.py`.
+2. Архивите `buildings.zip` и `parcels.zip` от отворените данни на АГКК (област Пловдив, гр. Пловдив) в `data/raw/kais`; после `python scripts/kais.py`. Файловете за собственост не се ползват.
+3. Ширини: `node scripts/street-axes.mjs`, `scripts/street-learn.py`, `scripts/street-widths.py`, `scripts/street-refine.py` (в този ред).
+
+Скриптовете на Python искат `numpy`, `pillow`, `shapely` и `scikit-learn`.
 
 ## Как е направено
 
@@ -65,8 +79,11 @@ Radeon RX 5600 XT, 1920×1080, средно качество, движеща с�
 
 ## Точност и източници
 
-Какво предстои: [docs/predavane.md](docs/predavane.md). Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите и снимките, по които е направена отсечката на Главната (Mapillary, Wikimedia Commons): [docs/references.md](docs/references.md).
+Докъде е стигнато: [docs/napredak.md](docs/napredak.md). Сравнение със снимки: [docs/sravnenie.md](docs/sravnenie.md). Кое е по данни и кое е измислено: [docs/accuracy.md](docs/accuracy.md). Бележки за емблемите и снимките, по които е направена отсечката на Главната (Mapillary, Wikimedia Commons): [docs/references.md](docs/references.md).
 
 - Сгради, улици, дървета: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)
 - Допълнителни сгради: [Overture Maps](https://overturemaps.org), контури от Microsoft, ODbL
-- Релеф: [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/). Произведено с Copernicus WorldDEM-30 © DLR e.V. 2010–2014 и © Airbus Defence and Space GmbH 2014–2018, предоставен по COPERNICUS от Европейския съюз и ESA; всички права запазени
+- Сгради, етажи, улични имоти, дворове: отворени данни на [АГКК](https://kais.cadastre.bg/bg/OpenData) (кадастър)
+- Терен, повърхнина и въздушни снимки 2024: ИНСПАЙЪР услуги на Министерството на земеделието и храните („No conditions apply to access and use“)
+- Контролни точки за релефа: NASA ICESat-2, отворени данни; не участват в модела
+- Снимки за сравнение: Mapillary, CC BY-SA 4.0 ([авторите за всяко място](docs/sravnenie.md)); само за справка, не са в проекта
