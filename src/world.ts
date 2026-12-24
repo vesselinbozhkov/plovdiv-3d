@@ -15,7 +15,7 @@ export class World {
   /** Извиква се след емблемите (те добавят дупки и настилки). */
   start() {
     for (const w of this.ws) w.postMessage({ t: 'init', dbg: new URLSearchParams(location.search).has('debug'), h: this.H, w: this.I.w, H: this.I.h, ox: this.I.ox, oz: this.I.oz, cell: this.I.cell });
-    this.mats = { wall: facadeMaterial(), roof: roofMaterial(), det: plain(), hero: heroMaterial(), lamp: plain({ roughness: .5 }) }; this.mats.bulb = new THREE.MeshBasicMaterial({ color: 0xffd9a0 }); this.treeGeo = makeTrees(); this.water(); this.bridges(); this.outer();
+    this.mats = { wall: facadeMaterial(), roof: roofMaterial(), det: plain(), hero: heroMaterial(), glass: heroMaterial(true), lamp: plain({ roughness: .5 }) }; this.mats.bulb = new THREE.MeshBasicMaterial({ color: 0xffd9a0 }); this.treeGeo = makeTrees(); this.water(); this.bridges(); this.outer();
   }
   at(x: number, z: number) { const I = this.I, H = this.H, u = Math.min(I.w - 1.001, Math.max(0, (x - I.ox) / I.cell)), v = Math.min(I.h - 1.001, Math.max(0, (z - I.oz) / I.cell)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * I.w + i; return (a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + I.w] - H[k]) * b : H[k + I.w + 1] + (H[k + I.w] - H[k + I.w + 1]) * (1 - a) + (H[k + 1] - H[k + I.w + 1]) * (1 - b)) / 100 + 300; }
   inHole(x: number, z: number) { return this.holes.some(h => inRing(x, z, h)); }
@@ -35,7 +35,7 @@ export class World {
     const r = await this.ask({ i: t.i, j: t.j, what, size, near: near === 1, extra: ex }, k);
     if (r.bmp) { const tx = new THREE.CanvasTexture(r.bmp); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 8; const u = (t.ground!.material as any).userData.splat; const old = u.value; u.value = tx; if (old !== BLANK) { old.image?.close?.(); old.dispose(); } t.splat = size; }
     if (r.wall) { const g = new THREE.Group(); if (t.g) { this.scene.remove(t.g); t.g.traverse((o: any) => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
-      for (const [q, m] of [['wall', this.mats.wall], ['roof', this.mats.roof], ['det', this.mats.det], ['hero', this.mats.hero]] as any) if (r[q].i.length) { const me = new THREE.Mesh(this.geo(r[q], q === 'wall'), m); me.castShadow = me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); if (q === 'det') t.det = me; }
+      for (const [q, m] of [['wall', this.mats.wall], ['roof', this.mats.roof], ['det', this.mats.det], ['hero', this.mats.hero], ['glass', this.mats.glass]] as any) if (r[q].i.length) { const me = new THREE.Mesh(this.geo(r[q], q === 'wall'), m); me.castShadow = q !== 'glass'; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); if (q === 'det') t.det = me; }
       if (r.signs.length) { const o = signMesh(r.signs); if (o) g.add(o); } if (r.hero.i.length) this.heroRev++;
       this.plantTrees(t, g, r.trees); t.lamps = this.dry(r.lamps, 4); this.lamps(t, g, r.near ? t.lamps.filter((_: number, i: number) => { const k = i - i % 4; return !inStreet(t.lamps![k], t.lamps![k + 2]); }) : t.lamps); if (r.col) { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(r.col.pos, 3)); const bvh = MeshBVH.deserialize(r.col.bvh, bg, { setIndex: true }); bg.computeBoundingBox(); t.col = { bvh, box: bg.boundingBox! }; } t.names = r.names; t.g = g; if (t.near < 0) this.loaded++; t.near = near; this.scene.add(g); }
     t.busy = false; this.active--;

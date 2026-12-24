@@ -12,7 +12,7 @@ const world = new World(); scene.add(world.scene); const pl = new Player(world, 
 /** Посока към слънцето за Пловдив, 21 юни; час = местно лятно време (UTC+3). */
 export function sunDir(h: number) { const la = 42.1475 * Math.PI / 180, de = 23.44 * Math.PI / 180, solar = h - 3 + 24.75 / 15 - 1.8 / 60, H = (solar - 12) * Math.PI / 12, el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)), az = Math.atan2(-Math.sin(H) * Math.cos(de), Math.sin(de) * Math.cos(la) - Math.cos(de) * Math.sin(la) * Math.cos(H)); return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); }
 const mx = (a: number, b: number, t: number) => a + (b - a) * t, sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-let people: People | null = null; const nightL = Array.from({ length: 5 }, () => { const l = new THREE.PointLight(0xffb868, 0, 24, 1.5); scene.add(l); return l; });
+let people: People | null = null; const nightL = Array.from({ length: 5 }, () => { const l = new THREE.PointLight(0xffcb96, 0, 24, 1.5); scene.add(l); return l; });
 let probeAt = 0, probeRev = -1; /** Отраженията се снимат наново след смяна на часа или на плочката. */
 function probes(now: number) { if (world.heroRev !== probeRev) { probeRev = world.heroRev; probeAt = now + 250; } if (!probeAt || now < probeAt || Math.hypot(pl.pos.x + 97, pl.pos.z - 168) > 260) return; probeAt = 0; captureProbes(R, scene, (x, z) => world.at(x, z), people ? [people.mesh] : []); }
 function setHour(h: number) {
