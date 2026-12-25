@@ -32,6 +32,10 @@
 
 От [Poly Haven](https://polyhaven.com), лиценз CC0 (свободни за всякаква употреба): `painted_plaster_wall`, `granite_tile`, `brick_pavement_02`, `clay_roof_tiles_02`, `roof_slates_02`, `bark_platanus`, `sparse_grass`, `outdoor_table_chair_set_01`, `metal_trash_can`, `potted_plant_01`. Свалени, но неизползвани: `shrub_sorrel_01` (твърде дребен) и `hansaplatz` (слънцето в него е неподвижно). Повърхностите са истински сканирани материали, но не от самите сгради.
 
+От Poly Haven, CC0, за настилките и каменния зид: `asphalt_04`, `asphalt_02`, `patterned_cobblestone`, `cobblestone_floor_001`, `hexagonal_concrete_paving`, `old_stone_wall` (свалени са 15 повърхности, около 28 MB, в `data/raw/pbr2`).
+
+От [ambientCG](https://ambientcg.com), CC0, за листата: LeafSet 002, 010, 013, 014, 019, 022, 023, 024 (около 40 MB в `data/raw/leaves`). В проекта влизат около 1.4 MB от двата източника. Изходниците не влизат в git и няма скрипт, който да ги сваля.
+
 ## Данни, свалени за преработката (декември 2026)
 
 Общо около 1 GB в `data/raw`; не влизат в git.
