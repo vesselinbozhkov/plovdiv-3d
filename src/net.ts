@@ -1,6 +1,6 @@
 // Пътната мрежа от scripts/net.mjs: ленти, завои, пътеки, светофари, линии и пешеходни пътища.
 /** Лента или завой. c: x,z по двойки; y: височина по мостове и в тунела; occ: кой е върху нея в този миг. */
-export interface Seg { i: number; c: Float32Array; y?: (number | null)[]; cum: Float32Array; L: number; l?: Link; k: number; out: Conn[]; xs: [Cross, number][]; occ: { v: any; a: number; b: number }[]; vm: number }
+export interface Seg { i: number; c: Float32Array; y?: (number | null)[]; cum: Float32Array; L: number; l?: Link; k: number; out: Conn[]; xs: [Cross, number][]; occ: { v: any; a: number; b: number }[]; vm: number; fi?: Float32Array }
 export interface Conn extends Seg { a: Seg; b: Seg; t: string; bus: number; g: Junction; res: Set<any>; cf?: [Conn, number][]; sib?: Conn[] }
 export interface Link { i: number; lanes: Seg[]; v: number; rank: number; pr: number; g0: Junction; g1: Junction; opp?: Link; dead: boolean; bus: boolean; br: boolean; tun: boolean; stop: boolean; exit: boolean; ph: number; x: number; z: number; R: number; L: number }
 export interface Junction { i: number; x: number; z: number; np: number; conns: Conn[]; off: number }
@@ -23,8 +23,9 @@ export class Net {
   }
   /** Точка по лента или завой; извън краищата продължава направо. */
   static at(s: Seg, d: number, o: number[]) { const c = s.c, u = s.cum, n = u.length; let i = 1; if (d > 0) { let a = 1, b = n - 1; while (a < b) { const m = (a + b) >> 1; if (u[m] < d) a = m + 1; else b = m; } i = a; } const L = u[i] - u[i - 1] || 1e-6, t = (d - u[i - 1]) / L, x0 = c[i * 2 - 2], z0 = c[i * 2 - 1], x1 = c[i * 2], z1 = c[i * 2 + 1]; o[0] = x0 + (x1 - x0) * t; o[1] = z0 + (z1 - z0) * t; o[2] = (x1 - x0) / L; o[3] = (z1 - z0) / L; o[4] = NaN; if (s.y) { const f = Math.max(0, Math.min(1, t)), a = s.y[i - 1], b = s.y[i]; if (a !== null || b !== null) o[4] = (a ?? b!) + ((b ?? a!) - (a ?? b!)) * f + .07; } return o; }
+  private static fine(s: Seg) { if (s.fi) return s.fi; const n = Math.max(2, Math.ceil(s.L / .9) + 1), a = new Float32Array(n * 2), o = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) { Net.at(s, s.L * i / (n - 1), o); a[i * 2] = o[0]; a[i * 2 + 1] = o[1]; } return s.fi = a; }
   /** Завоите, с които този се пресича или слива, и докъде по другия трае опасността. */
-  static conf(c: Conn) { if (c.cf) return c.cf; const o: [Conn, number][] = []; for (const d of c.g.conns) { if (d === c || d.a === c.a) continue; if (d.b === c.b) { o.push([d, 1e9]); continue; } let end = -1; const p = c.c, q = d.c, R = c.bus || d.bus ? 2.7 : 2.3; for (let j = 2; j < q.length; j += 2) { const ux = q[j] - q[j - 2], uz = q[j + 1] - q[j - 1], l = ux * ux + uz * uz || 1; for (let i = 0; i < p.length; i += 2) { const t = Math.max(0, Math.min(1, ((p[i] - q[j - 2]) * ux + (p[i + 1] - q[j - 1]) * uz) / l)); if (Math.hypot(p[i] - q[j - 2] - ux * t, p[i + 1] - q[j - 1] - uz * t) < R) { end = d.cum[j / 2]; break; } } } if (end >= 0) o.push([d, end + .4]); } return c.cf = o; }
+  static conf(c: Conn) { if (c.cf) return c.cf; const o: [Conn, number][] = []; for (const d of c.g.conns) { if (d === c || d.a === c.a) continue; if (d.b === c.b) { o.push([d, 1e9]); continue; } let end = -1; const p = Net.fine(c), q = Net.fine(d), R = c.bus || d.bus ? 2.9 : 2.5; for (let j = q.length - 2; j >= 0 && end < 0; j -= 2) for (let i = 0; i < p.length; i += 2) { const x = p[i] - q[j], z = p[i + 1] - q[j + 1]; if (x * x + z * z < R * R) { end = Math.min(d.L, j / 2 * d.L / (q.length / 2 - 1)); break; } } if (end >= 0) o.push([d, end + .4]); } return c.cf = o; }
 }
 /** Светофарите: фазите се редуват; g = кръстовище, под -1 е отделна пътека със светофар. */
 export class Signals { clock = 0; constructor(public n: Net) { }
