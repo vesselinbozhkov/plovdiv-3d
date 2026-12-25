@@ -54,7 +54,7 @@ export function makeTrees(R: THREE.WebGLRenderer) {
       .replace('#include <map_fragment>', `bool bk=vMapUv.x>1.5;vec3 gn=cross(dFdx(vViewPosition),dFdy(vViewPosition));float dl=length(vViewPosition),eo=abs(dot(gn,vViewPosition))/max(length(gn)*dl,1e-12);if(bk){diffuseColor.rgb=brk(vMapUv,vPw,uBark);}else{if(eo<.14&&dl<60.||dl<2.2)discard;\n#include <map_fragment>\n${MIP(2048, 1024)}}`).replace('#include <color_fragment>', 'if(!bk){\n#include <color_fragment>\n}')
       .replace('#include <aomap_fragment>', `{float o=vSh;reflectedLight.indirectDiffuse*=o;reflectedLight.directDiffuse*=mix(.45,1.,o);
 #if NUM_DIR_LIGHTS>0
-if(!bk){vec3 Vd=normalize(vViewPosition);float th=pow(clamp(dot(-Vd,directionalLights[0].direction),0.,1.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*(.035+.2*th)*o*o;}
+if(!bk){vec3 Vd=normalize(vViewPosition);float th=pow(clamp(dot(-Vd,directionalLights[0].direction),0.,1.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*(.025+.15*th)*o*o;}
 #endif
 }`); }, 'treeN3');
   const matF = lit(new THREE.MeshLambertMaterial({ map: imp, alphaTest: .4, alphaToCoverage: true }) as any, (s: any) => {
@@ -74,4 +74,4 @@ export const EXTRA: number[][] = [[-49.8, 336, 6, 9.4], [102.6, 2321, 1, 14], [1
 /** Вид на дървото: редиците по една улица са от един вид, затова се решава по квадрати от около 80 м. */
 export function species(x: number, z: number, k: number, h: number, r: number) { for (const s of SPOTS) if (Math.hypot(x - s[0], z - s[1]) < s[2] && k !== 5 && (s[3] !== 6 || h > 7)) return s[3]; if (k === 1) return r < .72 ? 2 : 7; if (k > 1) return k; const q = Math.abs(Math.sin(Math.floor(x / 83 + Math.sin(z * .011)) * 12.99 + Math.floor(z / 83) * 78.23) * 43758.5) % 1, own = r < .74 ? q : (r * 7.7) % 1; if (r > .965) return h < 7 ? 7 : 2; if (h < 5.5) return own < .5 ? 8 : own < .8 ? 0 : 1; if (h > 13) return own < .5 ? 6 : own < .75 ? 0 : 1; return own < .36 ? 0 : own < .68 ? 1 : 6; }
 /** Леки разлики в цвета: по-жълти, по-сиви и по-тъмни корони. */
-export function tint(K: number, r: number, r2: number, C: THREE.Color) { const v = .84 + r * .32; K === 2 || K === 7 ? C.setRGB(.8 + r * .25, .86 + r * .22, .85 + r2 * .2) : C.setRGB(v * (.92 + r2 * .26), v * (.97 + r2 * .08), v * (.86 + (1 - r2) * .2)); C.r = Math.min(3.9, C.r) + 4 * K; return C; }
+export function tint(K: number, r: number, r2: number, C: THREE.Color) { const v = .84 + r * .32; K === 2 || K === 7 ? C.setRGB(.8 + r * .25, .86 + r * .22, .85 + r2 * .2) : C.setRGB(v * (.7 + r2 * .22), v * (.8 + r2 * .07), v * (.9 + (1 - r2) * .22)); C.r = Math.min(3.9, C.r) + 4 * K; return C; }
