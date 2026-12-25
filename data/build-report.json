@@ -24,7 +24,7 @@
  "skeletonOk": 11298,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 422590,
+ "trees": 422660,
  "lamps": 17463,
  "steps": 473,
  "stairs": {
@@ -42,7 +42,7 @@
   "shifted": 478
  },
  "rocks": 5019,
- "walls": 29889,
+ "walls": 29655,
  "bridges": 76,
  "tiles": 672,
  "MB": 26,
