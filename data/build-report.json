@@ -24,7 +24,7 @@
  "skeletonOk": 11298,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 224123,
+ "trees": 210460,
  "lamps": 17463,
  "steps": 473,
  "stairs": {
@@ -42,10 +42,10 @@
   "shifted": 478
  },
  "rocks": 5019,
- "walls": 29665,
+ "walls": 30092,
  "bridges": 76,
  "tiles": 672,
- "MB": 22.8,
+ "MB": 22.6,
  "peaks": [
   {
    "name": "Сахат тепе",
