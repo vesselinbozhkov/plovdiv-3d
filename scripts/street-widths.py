@@ -54,7 +54,7 @@ def spread(A, R): # по същата улица и клас: несигурни
 if __name__ == '__main__':
     A = json.load(open(G + '/axes.json')); 
     A = [a for a in A if not (a['br'] and len(a['s']) < 15)]
-    with Pool(10) as p: R = p.map(one, A, 48)
+    with Pool(6) as p: R = p.map(one, A, 48)
     R = spread(A, R)
     json.dump(R, open('data/street-widths.json', 'w'), separators=(',', ':')); q = np.array([r[5] for r in R]); print('парчета', len(R), 'ясен ръб', (q > .5).sum(), 'медианно отместване', np.median([r[4] for r in R if r[5] > .5]))
     ax = [[], []]

@@ -6,7 +6,8 @@ sp=importlib.util.spec_from_file_location('sw','scripts/street-widths.py');sw=im
 A={(a['id'],a['k']):a for a in json.load(open('data/raw/gov/axes.json'))}
 M=[(m,f) for f in ['street-manual-tune','street-manual-check','street-manual-3','street-manual-4','street-test'] for m in json.load(open(f'data/{f}.json'))]
 M+=[((o['id'],o['part'],0,o['eye']),'new' if o['clean'] else 'new-seen') for o in json.load(open('data/street-check-new.json',encoding='utf8'))['измерени']] # след честната проверка (1.18 м) и те доучават
-R={(r[0],r[1]):r for r in json.load(open('data/street-widths.json'))}
+import os
+R={(r[0],r[1]):r for r in json.load(open(os.environ.get('RAW','data/street-widths.json')))}
 N={}
 for a in A.values(): N.setdefault((a.get('name') or a['id'],a['cls'],a['one']),[]).append((a['id'],a['k']))
 def x(a):
