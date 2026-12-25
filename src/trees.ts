@@ -58,7 +58,7 @@ export function makeTrees(R: THREE.WebGLRenderer) {
       .replace('#include <map_fragment>', `bool bk=vMapUv.x>1.5;vec3 gn=cross(dFdx(vViewPosition),dFdy(vViewPosition));float dl=length(vViewPosition),eo=abs(dot(gn,vViewPosition))/max(length(gn)*dl,1e-12);if(bk){diffuseColor.rgb=brk(vMapUv,vPw,uBark);}else{if(eo<.14&&dl<60.||dl<2.2)discard;\n#include <map_fragment>\n${MIP(2048, 1024)}}`).replace('#include <color_fragment>', 'if(!bk){\n#include <color_fragment>\n{float g=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(vec3(g),diffuseColor.rgb,.74)*vec3(1.03,.97,1.);}\n}')
       .replace('#include <aomap_fragment>', `{float o=vSh;reflectedLight.indirectDiffuse*=o;reflectedLight.directDiffuse*=mix(.45,1.,o);
 #if NUM_DIR_LIGHTS>0
-if(!bk){vec3 Vd=normalize(vViewPosition);float th=pow(clamp(dot(-Vd,directionalLights[0].direction),0.,1.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*(.025+.15*th)*o*o;}
+if(!bk){vec3 Vd=normalize(vViewPosition);float th=pow(clamp(dot(-Vd,directionalLights[0].direction),0.,1.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*(.02+.085*th)*o*o;}
 #endif
 }`); }, 'treeN4');
   const matF = lit(new THREE.MeshLambertMaterial({ map: imp, alphaTest: .4, alphaToCoverage: true }) as any, (s: any) => {
