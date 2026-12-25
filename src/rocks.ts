@@ -1,0 +1,27 @@
+// Сиенитни скали по тепетата: заоблени късове с равни цепнатини и заснета повърхност. Местата и размерът идват от въздушната снимка (scripts/nature.py).
+import * as THREE from 'three'; import { lit, NOISE } from './materials'; import type { Batch } from './pool';
+export const ROCKS = 6; // 0-2 едри, 3-5 дребни
+const hash = (a: number) => { const v = Math.sin(a * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+const n3 = (x: number, y: number, z: number) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), s = (t: number) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), w = s(z - k), h = (a: number, b: number, c: number) => hash((i + a) * 1.7 + (j + b) * 57.3 + (k + c) * 113.9), m = (a: number, b: number, t: number) => a + (b - a) * t; return m(m(m(h(0, 0, 0), h(1, 0, 0), u), m(h(0, 1, 0), h(1, 1, 0), u), v), m(m(h(0, 0, 1), h(1, 0, 1), u), m(h(0, 1, 1), h(1, 1, 1), u), v), w); };
+export function rockGeo(kind: number, d: number): THREE.BufferGeometry {
+  let q = 11 + kind * 53; const R = () => hash(q++ * 1.37), C: number[][] = []; // цепителни равнини: почти успоредни семейства, както се напуква сиенитът
+  const ax = [[1, .12, .2], [-.15, .95, .1], [-.2, .1, 1]].map(a => { const b = a.map(v => v + (R() - .5) * .7), l = Math.hypot(...b); return b.map(v => v / l); }); for (const a of ax) for (const s of [1, -1]) C.push([a[0] * s, a[1] * s, a[2] * s, .56 + R() * .3]); for (let i = 0; i < 5; i++) { const b = [R() - .5, R() * .8 - .2, R() - .5], l = Math.hypot(...b) || 1; C.push([b[0] / l, b[1] / l, b[2] / l, .66 + R() * .28]); }
+  const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position as THREE.BufferAttribute, V = new Map<string, number>(), P: number[] = [], ix: number[] = [], o = kind * 7.3;
+  for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], k = v.map(a => Math.round(a * 2e3)).join(); let n = V.get(k); if (n === undefined) { n = P.length / 3; V.set(k, n); const l = Math.hypot(...v), e = v.map(a => a / l); let r = 1.04; for (const c of C) { const t = e[0] * c[0] + e[1] * c[1] + e[2] * c[2]; if (t > .05) { const w = c[3] / t, h = Math.max(0, .09 - Math.abs(r - w)) / .09; r = Math.min(r, w) - h * h * .09 * .25; } } r *= .93 + .16 * n3(e[0] * 2.1 + o, e[1] * 2.1, e[2] * 2.1) + .09 * n3(e[0] * 5.3 + o, e[1] * 5.3, e[2] * 5.3); P.push(e[0] * r * 1.12, e[1] * r * .84, e[2] * r); } ix.push(n); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(ix); G.computeVertexNormals(); return G;
+}
+export function rockMaterial(base: string) {
+  const T = new THREE.TextureLoader().load(base + 'pbr/g_rock.jpg'); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8;
+  return lit(new THREE.MeshStandardMaterial({ roughness: .93 }), s => {
+    s.uniforms.uRock = { value: T }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vN2;varying vec2 vLo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(instanceMatrix*vec4(position,1.)).xyz;vN2=mat3(instanceMatrix)*normal;vLo=vec2(position.y,length(instanceMatrix[1].xyz));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;varying vec2 vLo;uniform sampler2D uRock;float rH;${NOISE}`).replace('#include <map_fragment>', `vec3 n=normalize(vN2),w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;float sc=1./2.6;vec3 a=texture2D(uRock,vP.zy*sc).rgb*w.x+texture2D(uRock,vP.xz*sc).rgb*w.y+texture2D(uRock,vP.xy*sc).rgb*w.z,b=texture2D(uRock,vP.zy*sc*.27+.4).rgb*w.x+texture2D(uRock,vP.xz*sc*.27+.4).rgb*w.y+texture2D(uRock,vP.xy*sc*.27+.4).rgb*w.z;rH=dot(a,vec3(.33));
+vec3 c=a*(.5+1.1*dot(b,vec3(.33)));c=mix(vec3(dot(c,vec3(.33))),c,.75)*vec3(1.,.985,.95)*1.0;float li=smoothstep(.56,.74,fbm(vP.xz*1.1+vP.y))*smoothstep(.1,.7,n.y);c=mix(c,vec3(.2,.2,.11),li*.45);c*=mix(.42,1.,smoothstep(-.28,.32,vLo.x));c*=.82+.26*vn(vP.xz*.31);diffuseColor.rgb=c;`)
+      .replace('#include <normal_fragment_maps>', '{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(rH)*r1+dFdy(rH)*r2)*.09*exp(-length(vViewPosition)*.05);normal=normalize(abs(dt)*normal-g);}');
+  }, 'rock1');
+}
+/** a: x, y, z, размер за всяка скала; at: височина на терена. */
+export function rockBatch(a: Float32Array, x: number, z: number, at: (x: number, z: number) => number): Batch | undefined {
+  const n = a.length / 4; if (!n) return; const B: Batch = { M: new Float32Array(n * 16), C: new Float32Array(n * 3).fill(1), k: new Uint8Array(n), x, z }, M = new THREE.Matrix4(), q = new THREE.Quaternion(), t = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const [X, Y, Z, r] = a.subarray(i * 4, i * 4 + 4), h = (k: number) => hash(X * 3.1 + Z * 7.7 + k * 19.3), e = Math.max(1, r); N.set(at(X - e, Z) - at(X + e, Z), 2 * e, at(X, Z - e) - at(X, Z + e)).normalize(); q.setFromUnitVectors(up, N.lerp(up, .45).normalize()).multiply(t.setFromAxisAngle(up, h(1) * 6.283)); const s = r * (.95 + h(2) * .35); S.set(s * (.95 + h(3) * .5), s * (.7 + h(4) * .5), s * (.9 + h(5) * .3)); M.compose(P.set(X, Y - r * .16, Z), q, S).toArray(B.M, i * 16); B.k[i] = (r > .95 ? 0 : 3) + Math.floor(h(6) * 3); }
+  return B;
+}
