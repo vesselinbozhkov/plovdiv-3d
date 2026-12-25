@@ -104,7 +104,7 @@ export function buildGround({ T, B, lines, bridges, areas, el, ras, OLD, KAP, in
 }
 /** Маркировка: отсечки [x0,z0,x1,z1,ширина]; и паркирани коли [x,z,посока]. */
 /** Колко ленти се виждат на платното: по броя в картата, а без него само по широките булеварди. 0 = без линии. */
-const laneN = (l, W0) => { if (l.lm === 0) return 0; const g = l.one ? Math.max(1, Math.round(W0 / 3.4)) : 2 * Math.max(1, Math.round(W0 / 6.8)); if (l.ln > 0) { const n = Math.min(l.ln, Math.floor(W0 / 2.45)); return n < 1 ? 1 : n; } if (l.lm === 1 || /trunk|primary/.test(l.cls)) return g; if (l.cls === 'secondary') return W0 >= (l.one ? 9 : 8.4) ? g : 0; return l.cls === 'tertiary' && W0 >= 9.5 ? g : 0; };
+export const laneN = (l, W0) => { if (l.lm === 0) return 0; const g = l.one ? Math.max(1, Math.round(W0 / 3.4)) : 2 * Math.max(1, Math.round(W0 / 6.8)); if (l.ln > 0) { const n = Math.min(l.ln, Math.floor(W0 / 2.45)); return n < 1 ? 1 : n; } if (l.lm === 1 || /trunk|primary/.test(l.cls)) return g; if (l.cls === 'secondary') return W0 >= (l.one ? 9 : 8.4) ? g : 0; return l.cls === 'tertiary' && W0 >= 9.5 ? g : 0; };
 /** Паркиране по бордюра според картата: 0 забранено, 1 успоредно, 2 косо или напречно, undefined неизвестно. */
 const parkOf = (l, right) => { const p = l.pk; if (!p) return undefined; const v = p[right ? 1 : 0]; return v; };
 export function markings({ gr, T, el, ras, rng, lots, inPoly, lines, FIX }) {
