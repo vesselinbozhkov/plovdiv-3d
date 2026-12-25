@@ -49,7 +49,7 @@ def crowns(x0, z0, w, h):
         i, j = int(x * K), int(z * K); k = 0
         if r >= 1.5 and 24 <= i < ww - 24 and 24 <= j < hh - 24:
             w = (slice(j - 24, j + 25), slice(i - 24, i + 25)); c = D0 < r * K; lo = np.percentile(g1[w][D0 < (r + 1.5) * K], 8); C = a[w][c].mean(0)
-            if lo > 84 and C.mean() > 96 and vg[j, i] > .3 and g1[w][c].std() < (9.4 if r > 2.2 else 13.5):
+            if lo > (95 if r > 2.2 else 90) and C.mean() > 96 and vg[j, i] > .3 and g1[w][c].std() < (9.4 if r > 2.2 else 13.5):
                 e = (D0 < (r + 4) * K) & (D0 > r * .7 * K) & (xx + yy < -.35 * r * K) & (~m[w] | (g1[w] < 70)); k = 0 if e.sum() > 8 and np.percentile(g1[w][e], 12) < 95 else 2 # сянката пада на северозапад
             elif r < 3.4 and C.mean() < 92 and C[1] - C[0] < 21 and C[2] - C[1] > 5 and vg[j, i] < .75: k = 1
         O.append((x0 + x, z0 + z, r * 1.16, k))
