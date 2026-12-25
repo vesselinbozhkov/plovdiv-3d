@@ -3,7 +3,7 @@
 import DATA from '../data/facades-center.json';
 import { X, as, dk, lathe, rn, type C, type Q3, type V2 } from './geom';
 import { Face } from './glavnata';
-import { KIND, type Kind } from './shops';
+import { KIND, type Kind } from './shops'; import { dist, zoneAt } from './center-axes';
 /** Описание на лице. Всички мерки са в метри над тротоара. */
 export interface Look {
   /** стени (номер в контура); без него: всички към улица */ e?: number[];
@@ -13,9 +13,10 @@ export interface Look {
   /** оси: думи с интервал, един ред за всички етажи или по ред на етаж. Буква: w прозорец, n тесен, d двоен, t троен, a сводест, r лента, o пано, x сляпо поле, - нищо; след нея: b железен балкон, B с балюстри, S плътен, ^ триъгълен фронтон, ~ дъга, _ прав; *1.5 тегло; + балконът продължава към следващата ос */ ax?: string | string[];
   /** ширина и височина на прозореца */ wh?: [number, number];
   /** еркери: [ос, вид (p многостен, r заоблен, q прав), от етаж, до етаж, дълбочина, прозорци на етаж] */ er?: [number, string, number, number, number, string?][];
-  /** украси, думи: pil пиластри, qu ъглови камъни, rus фуги на първия горен етаж, str пояси, pan пана под прозорците, garl гирлянди, cart картуши, fin вертикални ребра, line тънки фуги, dent, wear олющено, fr рамки на оси */ d?: string;
+  /** украси, думи: pil пиластри, qu ъглови камъни, rus фуги на първия горен етаж, str пояси, pan пана под прозорците, garl гирлянди, cart картуши, col полуколони през етажите, fin вертикални ребра, line тънки фуги, dent, wear олющено, fr рамки на оси */ d?: string;
   /** корниз: издаване */ k?: number;
   /** горе, думи с числа: gab:u:w (дъга), tri:u:w, step:u:w, dor:n, man:височина:брой, bal, par:h, tur:u, vol:u */ top?: string;
+  /** лице от няколко къщи: [от, до (дял от дължината, гледано отпред, отляво надясно), вид] */ split?: [number, number, Look][];
   /** номер */ no?: string; /** снимка, по която е моделирана */ p?: string;
 }
 export interface Ground { h?: number; c?: string; k?: string; /** брой магазини */ n?: number; t?: string[]; /** вид: p както в пилота, g голямо стъкло, a арки, r каменен с фуги, s стара къща, w дървен (Капана) */ y?: string; /** ос на входа към етажите 0..1 */ d?: number; /** сенник: цвят */ a?: string }
@@ -23,7 +24,7 @@ const IR = X('#1d1e21', 5), ZN = X('#8b8f92', 5), ST = X('#a39d92', 3), DRK = X(
 const has = (s: string | undefined, k: string) => !!s && (' ' + s + ' ').includes(' ' + k + ' ');
 const lum = (c: C) => c[0] + c[1] + c[2];
 interface Cell { t: string; m: string; w: number; u: number; W: number }
-const parse = (s: string, L: number): Cell[] => { const a = s.trim().split(/\s+/).map(q => { const m = q.match(/^([a-z-])([^*]*)(?:\*([\d.]+))?$/i)!; return { t: m[1], m: m[2] || '', w: +(m[3] || 1), u: 0, W: 0 }; }), T = a.reduce((n, q) => n + q.w, 0); let x = 0; for (const q of a) { q.W = L * q.w / T; q.u = x + q.W / 2; x += q.W; } return a; };
+const parse = (s: string, L: number): Cell[] => { const a = s.replace(/(\d+)#(\S+)/g, (_, n, q) => Array(+n).fill(q).join(' ')).trim().split(/\s+/).map(q => { const m = q.match(/^([a-z-])([^*]*)(?:\*([\d.]+))?$/i)!; return { t: m[1], m: m[2] || '', w: +(m[3] || 1), u: 0, W: 0 }; }), T = a.reduce((n, q) => n + q.w, 0); let x = 0; for (const q of a) { q.W = L * q.w / T; q.u = x + q.W / 2; x += q.W; } return a; };
 
 /** Прозорец по описание. y е нивото на пода, fh височината на етажа. */
 function pane(F: Face, c: Cell, y: number, fh: number, S: Look, s: C, wc: C, seed: number, ww?: number) {
@@ -100,7 +101,7 @@ function ground(F: Face, G: Ground, S: Look, c: C, s: C, sd: number, zone: numbe
     else if (y === 'g') for (let i = 0; i < n; i++) big(F, a + w * i, a + w * (i + 1), h, i % 2 ? X('#8d9194', 6) : DRK, G.k ? k : [k, DRK, X('#e6e3da', 6)][Math.floor(rn(sd + i, 15) * 3)], T(i0 + i), sd + i * 3.3);
     else if (y === 'w') for (let i = 0; i < n; i++) wooden(F, a + w * i + .12, a + w * (i + 1) - .12, h, G.k ? k : X(['#2f4a3e', '#6b2f27', '#27404f', '#5a3a24', '#8a7a4a', '#3a3c40', '#7a5a2a', '#46606e'][Math.floor(rn(sd + i, 16) * 8)], 6), T(i0 + i), sd + i * 3.3);
     else { const m = Math.max(1, Math.round((b - a) / 2.6)), q = (b - a) / m; for (let i = 0; i < m; i++) F.win(a + q * (i + .5), 1.15, Math.min(1.1, q - .5), Math.min(1.8, h - 2), { s, f: DRK }); }
-    if (F.near && (G.a || y !== 'a' && rn(sd + a, 17) < .4)) { const k2 = X(G.a || ['#6e2a24', '#d5cdb9', '#2f4a3e', '#b58a4a', '#e6e0d2', '#4a4f5a'][Math.floor(rn(sd + a, 18) * 6)]); for (let i = 0; i < n; i++) if (G.a || rn(sd + i, 19) < .7) F.awn(a + w * i + .15, a + w * (i + 1) - .15, (y === 'w' ? Math.min(h - .62, 2.75) : h - .8) - .3, zone === 2 ? .85 : 1.05, k2); } i0 += n; }
+    if (F.near && (G.a || y !== 'a' && y !== 's' && y !== 'r' && rn(sd + a, 17) < .4)) { const k2 = X(G.a || ['#6e2a24', '#d5cdb9', '#2f4a3e', '#b58a4a', '#e6e0d2', '#4a4f5a'][Math.floor(rn(sd + a, 18) * 6)]); for (let i = 0; i < n; i++) if (G.a || rn(sd + i, 19) < .7) F.awn(a + w * i + .15, a + w * (i + 1) - .15, (y === 'w' ? Math.min(h - .62, 2.75) : h - .8) - .3, zone === 2 ? .85 : 1.05, k2); } i0 += n; }
   if (y === 'r' || y === 's') { F.box(0, L, -1.6, .62, 0, .1, ST); if (y === 'r') F.grooves(0, L, .7, h - .2, .42, cc); } else if (y !== 'a' && y !== 'p') F.box(0, L, h, h + .02, 0, .02, s);
   F.mold(0, L, h + .02, [[0, -.12], [.14, -.08], [.16, 0], [.26, .04], [.28, .1], [0, .14]], s);
 }
@@ -133,6 +134,7 @@ export function front(F: Face, S: Look, H: number, c: C, sd: number, zone: numbe
   for (const [a, k, f0, f1, dp, cells] of er) { const q = ref[Math.min(a, ref.length - 1)], y0 = fl[f0] - .1, y1 = f1 + 1 < fl.length ? fl[f1 + 1] - .25 : top - .45, u0 = q.u - q.W / 2 + .16, u1 = q.u + q.W / 2 - .16; if (u1 - u0 < 1.4 || y1 - y0 < 1) continue; const O = erker(F, u0, u1, y0, y1, dp, k, c, s); for (let l = f0; l <= f1; l++) { const y = fl[l], fh = (fl[l + 1] ?? top - .5) - y; O.forEach((f, i) => { const m = k === 'r' ? i >= 1 && i <= O.length - 2 : true; if (!m || f.L < .5) return; const mid = k !== 'r' && i === 1; if (mid) for (const z of parse(cells || (f.L > 2.4 ? 'w w' : 'w'), f.L)) pane(f, z, y, fh, S, s, wc, sd); else if (k === 'r') f.win(f.L / 2, y + .9, Math.min(.85, f.L - .16), Math.min(S.wh?.[1] || 2, fh - 1.35), { m: 1, s, f: wc, b: .06 }); else if (f.L > .75) f.win(f.L / 2, y + .9, Math.min(.6, f.L - .3), Math.min(S.wh?.[1] || 2, fh - 1.35), { m: 1, s, f: wc, b: .06 }); f.fine(.08, f.L - .08, y + .08, y + .62, 0, .035, s); f.fine(.16, f.L - .16, y + .16, y + .54, .035, .045, c); if (mid && F.near && l === f0) f.cart(f.L / 2, y + .36, .45, s); if (l > f0) f.box(-.01, f.L + .01, y - .12, y + .02, -.02, .08, s); }); }
     if (k === 'r' && F.near) { const O2 = O; for (const f of O2) for (let u = .12; u < f.L; u += .24) f.dome(u, y0 - .02, .11, .16, .05, s, 7); } }
   const y1 = gh + .16; if (has(d, 'pil') && ref.length > 0) for (let i = 0; i <= ref.length; i++) { const u = Math.min(L - .19, Math.max(.19, i < ref.length ? ref[i].u - ref[i].W / 2 : L)); if (er.some(([a]) => { const q = ref[Math.min(a, ref.length - 1)]; return Math.abs(u - q.u) < q.W / 2 - .1; })) continue; F.box(u - .19, u + .19, y1, top - .5, 0, .13, s); F.fine(u - .1, u + .1, y1 + .3, top - 1.2, .13, .145, c); F.cap(u, top - .98, .38, .13, s); }
+  if (has(d, 'col') && ref.length > 1) for (let i = 0; i <= ref.length; i++) { const u = Math.min(L - .36, Math.max(.36, i < ref.length ? ref[i].u - ref[i].W / 2 : L)), a = (fl[1] ?? gh + .2), b = top - 1, q = F.xz(u, .06); lathe(F.g, q[0], F.y0 + a, q[1], [[.4, 0], [.4, .2], [.31, .34], [.33, (b - a) * .4], [.26, b - a - .4], [.38, b - a - .1], [.42, b - a]], s, F.near ? 14 : 8); F.box(u - .42, u + .42, b, b + .16, 0, .46, s); F.box(u - .42, u + .42, a - .3, a, 0, .46, s); }
   if (has(d, 'qu') && L > 3) for (const e of [0, 1]) for (let y = y1, i = 0; y < top - .7; y += .42, i++) { const w = i % 2 ? .3 : .46; F.fine(e ? L - w : 0, e ? L : w, y, y + .38, 0, .05, s); }
   if (has(d, 'rus') && fl.length) F.grooves(0, L, y1 + .2, Math.min(top - .6, fl[1] ?? top - .6), .42, c); if (has(d, 'line') && F.near) for (let y = y1 + .5; y < top - .5; y += 1.05) F.rect(0, L, y, y + .02, .003, dk(c, .72));
   if (has(d, 'fin')) { const n = Math.max(2, Math.round(L / 1.1)); for (let i = 0; i <= n; i++) { const u = Math.min(L - .07, Math.max(.07, L * i / n)); F.box(u - .07, u + .07, y1, top - .3, 0, .26, s); } }
@@ -144,11 +146,8 @@ function cable(F: Face, y: number) { const n = Math.max(3, Math.round(F.L / 1.6)
 function wear(F: Face, y0: number, y1: number, c: C, sd: number) { if (!F.near) return; const K = [X('#c9bfae'), X('#b5a48c'), dk(c, .78)]; for (let i = 0; i < F.L * 1.3; i++) { const u = rn(sd, i * 1.3) * F.L, y = y0 + rn(sd, i * 2.1) * (y1 - y0), n = 9, r = .15 + rn(sd, i * 3.7) * .5, P = Array.from({ length: n }, (_, j) => { const a = j / n * 6.283, q = r * (.55 + rn(sd + i, j) * .7); return [Math.max(.02, Math.min(F.L - .02, u + Math.cos(a) * q)), Math.max(y0, Math.min(y1 - .4, y + Math.sin(a) * q * 1.3))]; }), k = K[i % 3], o = F.g.v(...(F.p(u, y, .012) as [number, number, number]), F.n[0], 0, F.n[1], k); for (const p of P) F.g.v(...(F.p(p[0], p[1], .012) as [number, number, number]), F.n[0], 0, F.n[1], k); for (let j = 0; j < n; j++) F.g.ix.push(o, o + 1 + j, o + 1 + (j + 1) % n); } }
 
 // ---------- кои сгради и какъв вид ----------
-const D = DATA as unknown as { b: Record<string, Look>; axes: { n: string; z: number; w: number; r: V2[] }[]; skip: string[] };
+const D = DATA as unknown as { b: Record<string, Look>; skip: string[] };
 export const LOOKS = D.b;
-const dist = (x: number, z: number, r: V2[]) => { let d = 1e9; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], ux = b[0] - a[0], uz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - t * ux, z - a[1] - t * uz)); } return d; };
-/** Зона на точка: 1 Главната и площадите, 2 Капана, 3 съседните улици, 0 извън центъра. */
-export function zoneAt(x: number, z: number, pad = 0): number { let q = 0; for (const a of D.axes) if (dist(x, z, a.r) < a.w + pad) { if (!q || a.z < q) q = a.z; } return q; }
 const PC = ['#e3c48e', '#d9a6a1', '#cfd6cf', '#e2ab7b', '#dcd2be', '#b8c4cc', '#e9d9b0', '#c9a38c', '#d8c39c', '#b9c2a8', '#e6cfc0', '#d3cabb', '#e0b48a', '#c4b4bc'], PK = ['#d98f5c', '#c96f55', '#e3c06a', '#8fa9a4', '#d9c9a8', '#b8736a', '#7f9db5', '#cfa87c', '#a9b48c', '#e6dccb', '#c98a9a', '#d3a24e'], TR = ['#efe6d2', '#e9e2d6', '#f3ead8', '#dfd3be', '#e6e0d3'], RF = ['#8a4a34', '#7a4030', '#55524e', '#4a4e55', '#96543a'];
 /** Вид за сграда без снимка: по етажи, ширина и епоха, винаги един и същ за същата сграда. */
 export function auto(b: any, L: number, zone: number): Look {
@@ -163,16 +162,17 @@ export function auto(b: any, L: number, zone: number): Look {
   else { S.ax = rep((i) => i % 3 === 1 && L > 8 ? 'wS' : 'r'); S.d = R(9) < .5 ? 'str' : 'fin'; S.k = .25; S.top = 'par:.9'; S.w = '#3a3c40'; S.g!.y = 'g'; S.s = '#d8d4ca'; }
   return S;
 }
-const memo = new Map<string, any>();
+export const memo = new Map<string, any>();
 /** Вид за сграда от плочката или undefined, ако не е в центъра. frontOf: дали стената гледа към улица. */
 export function center(b: any, frontOf: (p: V2, q: V2) => boolean): any {
   if (memo.has(b.i)) return memo.get(b.i); const J = D.b[b.i], r: V2[] = b.r[0]; let out: any; const done = (v: any) => { memo.set(b.i, v); return v; };
   if (!J) { if (b.ov || b.open || b.st === 1 || b.st === 7 || b.st === 10 || b.h < 3 || b.a < 14 || b.rb || b.sv || b.x || D.skip.includes(b.i)) return done(undefined); }
   const E: number[] = []; let zone = 0, best = 0, Lm = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (J?.e ? !J.e.includes(i) : L < 1 || (b.bl[i] || 0) > Math.min(3, b.h * .45)) continue; const nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, x = (p[0] + q[0]) / 2 + nx * 4, z = (p[1] + q[1]) / 2 + nz * 4, k = zoneAt(x, z); if (!J?.e && (!k || !frontOf(p, q))) continue; if (b.ps && b.ps.some((h: any) => h.r.some((v: V2, j: number) => { if (!j) return false; const a = h.r[j - 1], t = [.1, .3, .5, .7, .9]; return t.some(t => { const X0 = a[0] + (v[0] - a[0]) * t, Z0 = a[1] + (v[1] - a[1]) * t; return dist(X0, Z0, [p, q]) < 2; }) || dist(v[0], v[1], [p, q]) < 1.5; }))) continue; if (k && (!zone || k < zone)) zone = k; E.push(i); if (L > Lm) { Lm = L; best = i; } }
-  if (!E.length || Lm < 2.2) return done(undefined); const A = auto(b, Lm, zone || 1), S: Look = J ? { ...A, ...J, g: { ...A.g, ...J.g } } : A; if (J) { if (J.h && !J.fl) { const gh = S.g!.h!, n = Math.max(0, Math.round((J.h - gh) / 3.4)), fh = n ? (J.h - gh - .45) / n : 0; S.fl = Array.from({ length: n }, (_, i) => gh + .25 + fh * i); S.wh = J.wh || [1.1, Math.min(2.1, fh - 1.25)]; } for (const k of ['er', 'top', 'd'] as const) if (!(k in J)) delete S[k]; }
-  out = { e: E, m: best, h: S.h, c: S.c, roof: S.roof, slate: !!S.slate, photo: !!J?.p, lite: zone !== 1, S, f: (F: Face, c: C, i: number) => { const q = r[i], sd = b.s % 997 + i * 13.7, W = F.L; front(F, W < Lm * .55 && !J?.e ? side(S, W, Lm) : S, S.h!, c, sd, zone || 1); void q; } }; return done(out);
+  if (!E.length || Lm < 2.2) return done(undefined); const A = auto(b, Lm, zone || 1), full = (J: Look): Look => { const S: Look = { ...A, ...J, g: { ...A.g, ...J.g } }; if ((J.h || J.g?.h) && !J.fl) { const J = { h: S.h!, wh: undefined as any }; const gh = S.g!.h!, n = Math.max(0, Math.round((J.h - gh) / 3.4)), fh = n ? (J.h - gh - .45) / n : 0; S.fl = Array.from({ length: n }, (_, i) => gh + .25 + fh * i); S.wh = [1.1, Math.min(2.1, fh - 1.25)]; } if (J.wh) S.wh = J.wh; for (const k of ['er', 'top', 'd', 'split'] as const) if (!(k in J)) delete S[k]; return S; }, S = J ? full(J) : A, parts = J?.split?.map(([u0, u1, q]) => [u0, u1, full({ h: J.h, ...q })] as const);
+  out = { e: E, m: best, h: S.h, c: S.c, roof: S.roof, slate: !!S.slate, photo: !!J?.p, lite: zone !== 1, S, f: (F: Face, c: C, i: number) => { const sd = b.s % 997 + i * 13.7, W = F.L; if (!parts || W < Lm * .55) return front(F, W < Lm * .55 ? side(S, W, Lm) : S, S.h!, c, sd, zone || 1);
+    for (const [u0, u1, q] of parts) { const a = u0 * W, Q = new Face(F.g, F.near, F.xz(a), F.xz(u1 * W), F.y0), k = X(q.c!); Q.rect(0, Q.L, -1.6, S.h!, .012, k); front(Q, q, S.h!, k, sd + u0 * 7, zone || 1); for (const h of Q.holes) F.holes.push([h[0] + a, h[1] + a, h[2], h[3]]); } F.stepped = true; } }; return done(out);
 }
 /** По-късите лица на същата сграда: същите етажи и украса, по-малко оси, без еркери. */
-function side(S: Look, L: number, L0: number): Look { const R = (Array.isArray(S.ax) ? S.ax : [S.ax || 'w']).map(q => { const n = Math.max(1, Math.round(q.trim().split(/\s+/).length * L / L0)); return Array.from({ length: n }, () => /r/.test(q) ? 'r' : 'w').join(' '); }); return { ...S, ax: R, er: undefined, top: /man|bal|par/.test(S.top || '') ? S.top!.split(/\s+/).filter(q => /^(man|bal|par)/.test(q)).join(' ') : '' }; }
+function side(S: Look, L: number, L0: number): Look { const R = (Array.isArray(S.ax) ? S.ax : [S.ax || 'w']).map(q => { const n = Math.max(1, Math.round(parse(q, 1).length * L / L0)); return Array.from({ length: n }, () => /r/.test(q) ? 'r' : 'w').join(' '); }); return { ...S, ax: R, er: undefined, top: /man|bal|par/.test(S.top || '') ? S.top!.split(/\s+/).filter(q => /^(man|bal|par)/.test(q)).join(' ') : '' }; }
 export const isPhoto = (id: string) => !!D.b[id]?.p;
 void CONC; void WOOD;
