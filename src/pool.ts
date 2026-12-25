@@ -9,6 +9,7 @@ export class Pool {
   constructor(geos: THREE.BufferGeometry[][], mats: THREE.Material[], private dist: number[], caps: number[], shadow: boolean[]) {
     geos.forEach((G, l) => { this.L.push(G.map(g => { const m = new THREE.InstancedMesh(g, mats[l], caps[l]); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(caps[l] * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.castShadow = shadow[l]; m.receiveShadow = true; if (g.userData.sh) { m.onBeforeShadow = () => g.setDrawRange(0, g.userData.sh); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } this.group.add(m); return { m, n: 0 }; })); });
   }
+  depth(d: THREE.Material) { for (const a of this.L) for (const o of a) o.m.customDepthMaterial = d; }
   update(p: THREE.Vector3, yaw: number, B: Iterable<Batch>, rev: number, scale = 1) {
     const dy = Math.abs(Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw))); if (rev === this.rev && Math.hypot(p.x - this.px, p.z - this.pz) < 2.5 && dy < .14) return;
     this.rev = rev; this.px = p.x; this.pz = p.z; this.yaw = yaw; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), D = this.dist.map(d => d * scale), last = D[D.length - 1]; for (const a of this.L) for (const o of a) o.n = 0; this.count = 0;
