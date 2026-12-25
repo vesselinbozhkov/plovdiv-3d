@@ -25,6 +25,8 @@ export function propGeos(): THREE.BufferGeometry[] { const out: THREE.BufferGeom
   // 15 бензинова колонка, 16 ценоразпис
   { const m = new Mesher(); m.box(0, 0, 0, 1.3, .16, 3.4, [.45, .44, .42]); for (const z of [-.85, .85]) { m.box(0, .16, z, .5, 1.75, .85, [.72, .73, .72]); m.box(0, 1.55, z, .54, .4, .87, [.03, .22, .12]); for (const s of [1, -1]) { m.box(s * .26, 1.05, z, .02, .34, .5, DK); m.box(s * .29, .75, z + .3, .07, .3, .07, DK); } } m.box(0, .16, 0, .16, 4.9, .16, [.6, .6, .6]); end(m); }
   { const m = new Mesher(); m.box(0, 0, 0, 1.5, 5.4, .3, [.74, .75, .74]); m.box(0, 4.3, 0, 1.54, 1.1, .34, [.03, .22, .12]); for (let i = 0; i < 4; i++) { m.box(0, 1.5 + i * .66, 0, 1.3, .5, .33, DK); m.box(.18, 1.6 + i * .66, 0, .7, .28, .35, [.75, .55, .1]); } end(m); }
+  // 17 висок стълб на булевардите: стоманобетонен, със скоба
+  { const m = new Mesher(), Z: C3 = [.4, .39, .36]; m.lathe(0, 0, [[.17, 0], [.16, 3], [.115, 9.6], [0, 9.65]], Z, 10); m.lathe(0, 0, [[.19, 8.3], [.19, 8.42]], DK, 10); m.lathe(0, 0, [[.2, 0], [.2, .5], [.17, .55]], [.3, .29, .27], 10); end(m); }
   return out; }
 interface Way { r: number[][]; w: number; one?: boolean; k: string; L: number }
 const SPD: Record<string, number> = { trunk: 14, primary: 12, secondary: 11, tertiary: 9.5, unclassified: 8, residential: 6.5, living_street: 4 };
