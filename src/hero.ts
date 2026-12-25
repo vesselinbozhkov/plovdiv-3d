@@ -1,14 +1,14 @@
 // Материал и предмети за пилотната отсечка: сканирани CC0 повърхности (Poly Haven), отражения и интериори зад стъклата.
 import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { groundScans, lit, NOISE, PBR } from './materials'; import type { Sign } from './geom';
+import { groundScans, lit, NOISE, PBR, RUB, WALL } from './materials'; import type { Sign } from './geom';
 const N = 1024, LAY = ['painted_plaster_wall', 'brick_pavement_02', 'granite_tile', 'clay_roof_tiles_02', 'roof_slates_02'];
 const blankCube = new THREE.WebGLCubeRenderTarget(4), PROBES = 3; const cubes = Array.from({ length: PROBES }, () => new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
 const uCube = Array.from({ length: PROBES }, () => ({ value: blankCube.texture as THREE.Texture })), PP = [[-111, 137], [-97, 168], [-83, 199]].map(p => new THREE.Vector3(p[0], 0, p[1]));
 const uProbe = { value: 0 };
 export async function loadPBR(base: string) {
   const img = async (f: string) => createImageBitmap(await (await fetch(base + 'pbr/' + f + '.jpg')).blob(), { colorSpaceConversion: 'none' });
-  const gs = Promise.all(['granite_tile_diff', 'brick_pavement_02_diff', 'sparse_grass_diff'].map(img)).then(([granite, brick, grass]) => groundScans({ granite, brick, grass }));
-  await Promise.all([gs, ...[['diff', PBR.uDif], ['nor', PBR.uNor], ['arm', PBR.uArm]].map(async ([s, u]: any) => { const im = await Promise.all(LAY.map(l => img(l + '_' + s))), D = new Uint8Array(N * N * 4 * LAY.length), g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; im.forEach((m, i) => { g.drawImage(m, 0, 0); const d = g.getImageData(0, 0, N, N).data; D.set(d, i * N * N * 4); m.close(); if (s === 'diff') { const q = [0, 0, 0]; let n = 0; for (let k = 0; k < d.length; k += 4 * 97) { for (let c = 0; c < 3; c++) q[c] += Math.pow(d[k + c] / 255, 2.2); n++; } PBR.uMean.value[i].set(q[0] / n, q[1] / n, q[2] / n); } });
+  const gs = Promise.all(['granite_tile_diff', 'sparse_grass_diff', 'g_asphalt', 'g_cracked', 'g_setts', 'g_cobble', 'g_hex'].map(img)).then(([granite, grass, asphalt, cracked, setts, cobble, hex]) => groundScans({ granite, grass, asphalt, cracked, setts, cobble, hex })), wl = new THREE.TextureLoader().loadAsync(base + 'pbr/g_wall_diff.jpg').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; WALL.uWall.value = t; });
+  await Promise.all([gs, wl, ...[['diff', PBR.uDif], ['nor', PBR.uNor], ['arm', PBR.uArm]].map(async ([s, u]: any) => { const im = await Promise.all(LAY.map(l => img(l + '_' + s))), D = new Uint8Array(N * N * 4 * LAY.length), g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; im.forEach((m, i) => { g.drawImage(m, 0, 0); const d = g.getImageData(0, 0, N, N).data; D.set(d, i * N * N * 4); m.close(); if (s === 'diff') { const q = [0, 0, 0]; let n = 0; for (let k = 0; k < d.length; k += 4 * 97) { for (let c = 0; c < 3; c++) q[c] += Math.pow(d[k + c] / 255, 2.2); n++; } PBR.uMean.value[i].set(q[0] / n, q[1] / n, q[2] / n); } });
     const t = new THREE.DataArrayTexture(D, N, N, LAY.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 12; if (s === 'diff') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; u.value = t; })]);
 }
 /** Шум в текстура вместо в шейдъра: R = fbm с период 32, G = гладък шум с период 64. */
@@ -16,10 +16,10 @@ const uNz = { value: (() => { const S = 512, D = new Uint8Array(S * S * 4); let 
 export function heroMaterial(glass = false) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }); if (glass) { m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
   return lit(m, s => {
-    Object.assign(s.uniforms, PBR, { uNz, uProbe, uPP: { value: PP } }); uCube.forEach((c, i) => s.uniforms['uCube' + i] = c);
+    Object.assign(s.uniforms, PBR, WALL, { uNz, uProbe, uPP: { value: PP } }); uCube.forEach((c, i) => s.uniforms['uCube' + i] = c);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aM;varying vec2 vM;varying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vN2=normal;vM=aM;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray;varying vec2 vM;varying vec3 vP;varying vec3 vN2;uniform sampler2DArray uDif,uNor,uArm;uniform vec3 uMean[5];uniform vec3 uPP[3];uniform samplerCube uCube0,uCube1,uCube2;uniform float uProbe,uNight;uniform sampler2D uNz;${NOISE}
+precision highp sampler2DArray;varying vec2 vM;varying vec3 vP;varying vec3 vN2;uniform sampler2DArray uDif,uNor,uArm;uniform vec3 uMean[5];uniform vec3 uPP[3];uniform samplerCube uCube0,uCube1,uCube2;uniform float uProbe,uNight;uniform sampler2D uNz;${NOISE}${RUB}
 float fz(vec2 p){return texture(uNz,p/32.).r;}float vz(vec2 p){return texture(uNz,p/64.).g;}
 const vec2 SD=vec2(.4113,.9115);float hR,hM,hAO;vec3 hN,hE;
 vec3 tn(vec3 n,vec3 T,vec3 B,vec3 N,float k){return normalize(T*n.x*k+B*n.y*k+N*n.z);}
