@@ -48,21 +48,21 @@ export function makeTrees(R: THREE.WebGLRenderer) {
   const near = Array.from({ length: KINDS }, (_, k) => treeGeo(k)), mid = Array.from({ length: KINDS }, (_, k) => treeGeo(k, 1)), imp = impostors(R, near);
   const F = new THREE.PlaneGeometry(HW * 2, TOP); F.translate(0, TOP / 2 - .02, 0);
   const wind = 'float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9;transformed.x+=sin(uTime*1.3+ph+position.y*3.)*.018*position.y;transformed.z+=cos(uTime*1.1+ph)*.014*position.y;';
-  const matN = lit(new THREE.MeshStandardMaterial({ map: LEAF, alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .95, envMapIntensity: .25 }), (s: any) => {
+  const matN = lit(new THREE.MeshLambertMaterial({ map: LEAF, alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide }) as any, (s: any) => {
     s.uniforms.uBark = { value: BARK }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;attribute float aSh;varying float vSh;varying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSh=aSh;vPw=(instanceMatrix*vec4(position,1.)).xyz-instanceMatrix[3].xyz;' + wind).replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.r=mod(instanceColor.r,4.);\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <common>', '#include <common>\nuniform sampler2D uBark;varying float vSh;varying vec3 vPw;' + BARKF)
       .replace('#include <map_fragment>', `bool bk=vMapUv.x>1.5;vec3 gn=cross(dFdx(vViewPosition),dFdy(vViewPosition));float dl=length(vViewPosition),eo=abs(dot(gn,vViewPosition))/max(length(gn)*dl,1e-12);if(bk){diffuseColor.rgb=brk(vMapUv,vPw,uBark);}else{if(eo<.14&&dl<60.||dl<2.2)discard;\n#include <map_fragment>\n${MIP(2048, 1024)}}`).replace('#include <color_fragment>', 'if(!bk){\n#include <color_fragment>\n}')
-      .replace('#include <aomap_fragment>', `{float o=vSh;reflectedLight.indirectDiffuse*=o;reflectedLight.directDiffuse*=mix(.45,1.,o);if(!bk){reflectedLight.directSpecular*=.35;reflectedLight.indirectSpecular*=.15;}
+      .replace('#include <aomap_fragment>', `{float o=vSh;reflectedLight.indirectDiffuse*=o;reflectedLight.directDiffuse*=mix(.45,1.,o);
 #if NUM_DIR_LIGHTS>0
 if(!bk){vec3 Vd=normalize(vViewPosition);float th=pow(clamp(dot(-Vd,directionalLights[0].direction),0.,1.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*(.035+.2*th)*o*o;}
 #endif
-}`); }, 'treeN2');
-  const matF = lit(new THREE.MeshStandardMaterial({ map: imp, alphaTest: .4, alphaToCoverage: true, roughness: 1, envMapIntensity: .25 }), (s: any) => {
+}`); }, 'treeN3');
+  const matF = lit(new THREE.MeshLambertMaterial({ map: imp, alphaTest: .4, alphaToCoverage: true }) as any, (s: any) => {
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 {vec3 ic=instanceMatrix[3].xyz,d=cameraPosition-ic;d.y=0.;d=normalize(d+vec3(1e-4,0.,0.));vec3 r=vec3(d.z,0.,-d.x);float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);vec3 w=r*position.x*sx+vec3(0.,position.y*sy,0.);transformed=vec3(dot(w,instanceMatrix[0].xyz)/(sx*sx),position.y,dot(w,instanceMatrix[2].xyz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));vNormal=normalize((viewMatrix*vec4(r*position.x*2.2+vec3(0.,(position.y-.35)*1.3+.15,0.)+d*.45,0.)).xyz);}`).replace('#include <color_vertex>', `#include <color_vertex>
 #ifdef USE_INSTANCING_COLOR
 {float kk=floor(instanceColor.r/4.);vColor.r=instanceColor.r-kk*4.;vMapUv=(vMapUv+vec2(mod(kk,${COLS}.),floor(kk/${COLS}.)))/vec2(${COLS}.,${ROWS}.);}
-#endif`); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MIP(1280, 768)).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); }, 'treeF2');
+#endif`); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MIP(1280, 768)).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); }, 'treeF3');
   const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); depth.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'if(vMapUv.x<1.5){\n#include <map_fragment>\n' + MIP(2048, 1024) + '}').replace('#include <alphatest_fragment>', 'if(diffuseColor.a<.3)discard;'); };
   const none = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Array(9).fill(0), 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2)); void U;
   return { near, mid, far: F, none, matN, matF, depth } as any;
