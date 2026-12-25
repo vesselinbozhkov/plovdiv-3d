@@ -42,6 +42,7 @@ else if(m==0||m==3||m==6||m==7){ // мазилка, камък, гладка б�
  vec3 n=texture(uNor,vec3(uv,1.)).xyz*2.-1.;hN=normalize(vec3(SD.x*n.x+SD.y*n.y,n.z*.9,SD.y*n.x-SD.x*n.y));vec3 ar=texture(uArm,vec3(uv,1.)).rgb;hAO=ar.r;hR=mix(ar.g,.62,.35+.3*big);
 }else if(m==12){ // вътрешност на магазин: собствено осветление отгоре
  col*=.94+.1*vz(uv*23.);float up=.62+.38*max(Ng.y,0.)+.12*abs(dot(Ng,vec3(SD.y,0.,-SD.x)));float hgt=mix(.72,1.,smoothstep(0.,2.6,hy));hE=col*up*hgt*mix(vec3(.34,.325,.3),vec3(.95,.8,.6),uNight);hR=.55;hAO=.3;}
+else if(m==14){vec3 V=normalize(vP-cameraPosition);vec2 pn=floor(uv*vec2(.66,.32));vec3 nn=normalize(Ng+T*(h21(pn)-.5)*.03+vec3(0.,(h21(pn.yx+3.)-.5)*.03,0.));float F=.34+.66*pow(1.-clamp(-dot(V,Ng),0.,1.),3.);hE=skyRef(reflect(V,nn),uNight)*F*mix(vec3(1.),base*3.2,.72)+step(.62,h21(pn*1.7))*uNight*vec3(1.,.8,.55)*.5;col=base*.16;hR=.1;}
 else if(m==13){hE=vColor.rgb*mix(1.7,3.,uNight);col=vec3(0.);}
 else if(m==5){col*=.8+.4*fz(uv*3.);hR=.42+.25*vz(uv*7.);hM=.65;}
 else if(m==8||m==9){float L=m==8?4.:3.;float sc=m==8?3.:2.5;vec2 a=uv/sc;vec3 t=texture(uDif,vec3(a,L)).rgb;t=m==9?mix(vec3(dot(t,vec3(.33))),t,.62):t;col=m==8?base*mix(1.,dot(t,vec3(.33))/dot(uMean[4],vec3(.33)),.8):mix(t,base*dot(t,vec3(.33))/dot(uMean[3],vec3(.33)),.35);col*=.7+.5*fz(uv*.35);vec3 n=texture(uNor,vec3(a,L)).xyz*2.-1.;hN=tn(n,T,B,Ng,1.);vec3 ar=texture(uArm,vec3(a,L)).rgb;hAO=ar.r;hR=ar.g;}

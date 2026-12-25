@@ -5,47 +5,47 @@
  "parts": 58,
  "outlineReplaced": 20,
  "ms": 3492,
- "kept": 32403,
- "buildings": 32403,
- "inB": 6306,
+ "kept": 31473,
+ "buildings": 31473,
+ "inB": 6233,
  "heights": {
   "height": 42,
-  "levels": 30200,
-  "neighbours": 85,
-  "type": 2072,
+  "levels": 30518,
+  "neighbours": 49,
+  "type": 859,
   "dsm": 49
  },
  "heightsB": [
   1,
-  6068,
-  14,
-  223
+  6094,
+  10,
+  128
  ],
- "skeletonOk": 11516,
+ "skeletonOk": 11298,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 395883,
- "lamps": 17454,
- "steps": 472,
+ "trees": 422590,
+ "lamps": 17463,
+ "steps": 473,
  "stairs": {
-  "under": 77,
-  "terrain": 391,
+  "under": 76,
+  "terrain": 392,
   "porch": 28,
   "bridge": 38,
   "counted": 251
  },
  "roads": {
-  "passages": 376,
+  "passages": 377,
   "trimmed": 52,
   "indoor": 92,
-  "dropped": 106,
-  "shifted": 506
+  "dropped": 105,
+  "shifted": 478
  },
  "rocks": 5019,
- "walls": 29392,
+ "walls": 29889,
  "bridges": 76,
  "tiles": 672,
- "MB": 25.4,
+ "MB": 26,
  "peaks": [
   {
    "name": "Сахат тепе",
