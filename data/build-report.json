@@ -5,8 +5,8 @@
  "parts": 58,
  "outlineReplaced": 20,
  "ms": 3492,
- "kept": 29619,
- "buildings": 29619,
+ "kept": 29618,
+ "buildings": 29618,
  "inB": 6019,
  "heights": {
   "height": 43,
@@ -24,8 +24,8 @@
  "skeletonOk": 11195,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 209743,
- "lamps": 17447,
+ "trees": 209967,
+ "lamps": 17461,
  "steps": 473,
  "stairs": {
   "under": 76,
@@ -38,11 +38,11 @@
   "passages": 347,
   "trimmed": 50,
   "indoor": 92,
-  "dropped": 95,
-  "shifted": 99
+  "dropped": 96,
+  "shifted": 98
  },
  "rocks": 4072,
- "walls": 30372,
+ "walls": 30258,
  "bridges": 76,
  "tiles": 672,
  "MB": 22.7,

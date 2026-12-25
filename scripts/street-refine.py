@@ -5,6 +5,7 @@ from sklearn.ensemble import ExtraTreesRegressor
 sp=importlib.util.spec_from_file_location('sw','scripts/street-widths.py');sw=importlib.util.module_from_spec(sp);sp.loader.exec_module(sw)
 A={(a['id'],a['k']):a for a in json.load(open('data/raw/gov/axes.json'))}
 M=[(m,f) for f in ['street-manual-tune','street-manual-check','street-manual-3','street-manual-4','street-test'] for m in json.load(open(f'data/{f}.json'))]
+M+=[((o['id'],o['part'],0,o['eye']),'new' if o['clean'] else 'new-seen') for o in json.load(open('data/street-check-new.json',encoding='utf8'))['измерени']] # след честната проверка (1.18 м) и те доучават
 R={(r[0],r[1]):r for r in json.load(open('data/street-widths.json'))}
 N={}
 for a in A.values(): N.setdefault((a.get('name') or a['id'],a['cls'],a['one']),[]).append((a['id'],a['k']))
@@ -24,11 +25,11 @@ def x(a):
 if __name__=='__main__':
     al=[a for k,a in A.items() if k in R]
     with Pool(10) as p: X=np.nan_to_num(np.array(p.map(x,al,48)))
-    at={(a['id'],a['k']):i for i,a in enumerate(al)}; I=np.array([at[(m[0],m[1])] for m,_ in M]); y=np.array([m[3]-m[2] for m,_ in M]); ly=np.log(y); tst=np.array([f=='street-test' for _,f in M]); mk=lambda s:ExtraTreesRegressor(500,min_samples_leaf=3,max_features=.5,random_state=s,n_jobs=8); P=np.zeros((3,len(y)))
+    at={(a['id'],a['k']):i for i,a in enumerate(al)}; I=np.array([at[(m[0],m[1])] for m,_ in M]); y=np.array([m[3]-m[2] for m,_ in M]); ly=np.log(y); tst=np.array([f=='new' for _,f in M]); gid=np.unique([m[0] for m,_ in M],return_inverse=True)[1]; mk=lambda s:ExtraTreesRegressor(500,min_samples_leaf=3,max_features=.5,random_state=s,n_jobs=8); P=np.zeros((3,len(y)))
     for r in range(3):
-        ix=np.random.default_rng(r).permutation(len(y))
-        for k in range(8): te=ix[k::8];tr=np.setdiff1d(ix,te);P[r,te]=mk(1).fit(X[I[tr]],ly[tr]).predict(X[I[te]])
-    e=np.exp(P.mean(0))-y; print(f'улици {len(y)}: кръстосана грешка {abs(e).mean():.2f} м, медиана {np.median(abs(e)):.2f}, най-голяма {abs(e).max():.1f}; независимата извадка ({tst.sum()}) {abs(e[tst]).mean():.2f} м, отклонение {e[tst].mean():.2f}')
+        fo=np.random.default_rng(r).permutation(gid.max()+1)[gid]%8
+        for k in range(8): te=np.where(fo==k)[0];tr=np.where(fo!=k)[0];P[r,te]=mk(1).fit(X[I[tr]],ly[tr]).predict(X[I[te]])
+    e=np.exp(P.mean(0))-y; print(f'улици {len(y)}: кръстосана грешка {abs(e).mean():.2f} м, медиана {np.median(abs(e)):.2f}, най-голяма {abs(e).max():.1f}; новите чисти улици, всяка невиждана при своята оценка ({tst.sum()}) {abs(e[tst]).mean():.2f} м, отклонение {e[tst].mean():.2f}')
     w=np.exp(mk(1).fit(X[I],ly).predict(X))
     for a,v in zip(al,w):
         r=R[(a['id'],a['k'])]
