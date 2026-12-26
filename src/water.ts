@@ -31,7 +31,7 @@ vec3 hz=fogColor;
 vec3 hz=vec3(.5,.6,.7);
 #endif
 vec3 sk=mix(hz*1.02,hz*vec3(.34,.52,.84),smoothstep(0.,.55,rr.y));float cl=smoothstep(.5,.78,fbm(rr.xz/(rr.y+.3)*1.3+7.));sk=mix(sk,hz*1.18,cl*.4);
-float L=max(.05,length(rr.xz)),sl=rr.y/L,t=5.,hit=0.,kd=0.;vec2 d=rr.xz/L;for(int i=0;i<13;i++){vec2 q=(vP.xz+d*t-uRefB.xy)*uRefB.zw;vec2 h=texture2D(uRef,q).rg;float o=h.x*127.5+150.-(vP.y+sl*t),v=smoothstep(-.6-t*.012,.9+t*.012,o);if(v>hit){hit=v;kd=h.y;}t*=1.36;}
+float L=max(.05,length(rr.xz)),sl=rr.y/L,t=5.,hit=0.,kd=0.;vec2 d=rr.xz/L;for(int i=0;i<13;i++){vec2 q=(vP.xz+d*t-uRefB.xy)*uRefB.zw;vec2 h=texture2D(uRef,q).rg*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)));float o=h.x*127.5+150.-(vP.y+sl*t),v=smoothstep(-.6-t*.012,.9+t*.012,o);if(v>hit){hit=v;kd=h.y;}t*=1.36;}
 float an=atan(d.x,d.y);vec3 Lt=ambientLightColor*.6+hz*.55;vec3 tr=mix(vec3(.03,.045,.018),vec3(.085,.105,.045),vn(vec2(an*46.,sl*30.)+vP.xz*.05)),bd=mix(vec3(.3,.28,.25),vec3(.45,.42,.37),vn(vec2(an*19.,sl*14.)));sk=mix(sk,mix(tr,bd,smoothstep(.55,.9,kd))*Lt,hit);
 reflectedLight.indirectSpecular=sk*F*(1.-gFoam*.6);reflectedLight.directSpecular*=.55*(1.-hit*.7);diffuseColor.a=max(diffuseColor.a,F*smoothstep(0.,.1,vW.x));}`);
   }, 'water3');
