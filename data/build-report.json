@@ -1,38 +1,38 @@
 {
  "osmIn": 18341,
- "landmark": 6,
+ "landmark": 8,
  "invalid": 14,
- "parts": 58,
- "outlineReplaced": 20,
+ "parts": 57,
+ "outlineReplaced": 19,
  "ms": 3492,
- "kept": 29588,
- "buildings": 29588,
- "inB": 6003,
+ "kept": 29585,
+ "buildings": 29585,
+ "inB": 6000,
  "heights": {
   "height": 58,
-  "levels": 28664,
+  "levels": 28661,
   "neighbours": 48,
   "type": 849,
   "dsm": 49
  },
  "heightsB": [
   1,
-  5863,
+  5860,
   10,
   129
  ],
- "skeletonOk": 14870,
+ "skeletonOk": 14868,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 227262,
- "lamps": 18066,
- "steps": 463,
+ "trees": 227062,
+ "lamps": 18063,
+ "steps": 454,
  "stairs": {
-  "under": 76,
-  "terrain": 392,
+  "under": 75,
+  "terrain": 384,
   "porch": 29,
   "bridge": 36,
-  "counted": 251
+  "counted": 245
  },
  "roads": {
   "passages": 353,
@@ -42,8 +42,8 @@
   "shifted": 83
  },
  "rocks": 8723,
- "walls": 29706,
- "bridges": 72,
+ "walls": 29702,
+ "bridges": 71,
  "tiles": 672,
  "MB": 25.5,
  "peaks": [

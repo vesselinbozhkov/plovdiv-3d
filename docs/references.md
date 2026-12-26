@@ -63,3 +63,12 @@
 | Poly Haven: `rock_boulder_dry`, `mud_forest`, `brown_mud_dry` | скала, горска постеля, пръст | CC0 | 38 MB пробни, ползват се 3 текстури |
 | Copernicus DEM GLO-90 (ESA/Airbus, през AWS) | само силуетът на планините | отворени данни | 17 MB |
 | OpenStreetMap, `scripts/osm-street.mjs` | автобусни линии, спирки, забрани за завой, детска железница, площадки | ODbL | около 3 MB |
+
+**Централна поща, Форумът, Одеонът, площад „Централен“ и хотел „Тримонциум“** (`src/central.ts`, `data/central.json`). 23 снимки от Wikimedia Commons, около 10 MB, само разгледани: нищо от тях не е в играта. Контурите са от OpenStreetMap и въздушната снимка от 2024.
+
+- Обществено достояние и CC0: „Central Post Office“ (2019), „Postplovbg“, „SP A0426“, „View from Ancient Theater 2“, „View from Sahat hill 5“
+- CC BY-SA 4.0: „Central post office, Plovdiv“, „Forum plovdiv 4“, „Plovdiv Feb 2020“ (три снимки), „Sculptur Fountain“, „Forum Philippopolis“ (две снимки)
+- CC BY-SA 3.0: „Plovdiv - Bulgarien 006–008“, Colin W (три снимки)
+- CC BY 4.0: „Forum roman plovdiv 2“; CC BY 3.0: пет снимки от Panoramio, една от тях на хотела; CC BY 2.0: „Roman Forum“
+
+Истинският релеф върху кулата на пощата и стоманеният фонтан на площада са съвременни творби: на кулата има собствен отвлечен релеф, а във фонтана има само струи. Търговски марки няма.
