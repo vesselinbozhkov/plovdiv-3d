@@ -50,3 +50,16 @@
 | Mapillary: Kristiqn, ivanatora, neau, artenovis9020, ivanov, batvanyu, ivanbranco | 45 снимки за сравнение, само за гледане | CC BY-SA 4.0 | 36 MB |
 
 Проверени и неизползвани: FABDEM (само нетърговски лиценз), SlideRule (иска профил), Google Earth и Street View (условията не позволяват).
+
+## Добавено на 26.12.2026
+
+**Главната, площадите и Капана** (`data/facades-center.json`, полето `p` сочи снимката за всяка сграда). Снимките са само разгледани, нищо не е копирано.
+
+- Mapillary, CC BY-SA 4.0: artenovis9020 (12.10.2026, поредица от 1115416864208992; 6.08.2026, от 3219359158451894), neau (19.02.2023, от 133072386342767 и 730159998898245)
+- Wikimedia Commons: Realsteel007 (CC BY-SA 4.0), VladislavNedelev, Ivelin Vraykov, Ivanowitsch, Colin W (CC BY-SA 3.0), BrankaVV (CC BY-SA 4.0), Esther Westerveld (CC BY 2.0), Hans Birger Nilsen (CC BY-SA 2.0), Mick D Kirkov (CC0), Elean (обществено достояние)
+
+| Източник | За какво | Лиценз | Размер |
+|---|---|---|---|
+| Poly Haven: `rock_boulder_dry`, `mud_forest`, `brown_mud_dry` | скала, горска постеля, пръст | CC0 | 38 MB пробни, ползват се 3 текстури |
+| Copernicus DEM GLO-90 (ESA/Airbus, през AWS) | само силуетът на планините | отворени данни | 17 MB |
+| OpenStreetMap, `scripts/osm-street.mjs` | автобусни линии, спирки, забрани за завой, детска железница, площадки | ODbL | около 3 MB |
