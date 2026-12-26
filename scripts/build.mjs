@@ -110,7 +110,7 @@ const portals = []; { const tun = [...el.values()].filter(e => e.type === 'way' 
 areas.push({ m: 2, o: -1, p: [KAP], a: 4e4 }); areas.sort((a, b) => a.o - b.o || b.a - a.a); for (const a of areas) fillPoly(a.p, a.m === 9 ? 2 : a.m === 3 ? 1 : a.m === 2 || a.m === 4 ? 4 : 8, [3]);
 lines.sort((a, b) => a.o - b.o || (a.cls === 'cycleway' ? 1 : 0) - (b.cls === 'cycleway' ? 1 : 0)); for (const l of lines) fillLine(l.c, l.w, l.m === 8 ? 3 : l.car ? 5 : 6, []);
 // ---------- сгради ----------
-const LANDMARKS = new Set(['w99064091', 'w84759938', 'w118820608', 'w103432959', 'w98812451', 'w181020541', 'r6177716', 'w1578970342', 'r7292389']);
+const LANDMARKS = new Set(['w99064091', 'w84759938', 'w118820608', 'w103432959', 'w98812451', 'w181020541', 'r6177716', 'w1578970342', 'r7292389', 'w188992019', 'w125444465', 'w420272728']);
 const mainLines = [...el.values()].filter(e => e.type === 'way' && e.tags?.highway === 'pedestrian' && /Княз Александър|Райко Даскалов/.test(e.tags.name || '')).map(e => pts(e.geometry));
 const distLine = (x, z, c) => { let d = 1e9; for (let i = 1; i < c.length; i++) { const [a, b] = [c[i - 1], c[i]], ux = b[0] - a[0], uz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - t * ux, z - a[1] - t * uz)); } return d; };
 const B = [], stats = { osmIn: 0, landmark: 0, invalid: 0, parts: 0, outlineReplaced: 0, ms: 0, kept: 0 }; const invalid = [];

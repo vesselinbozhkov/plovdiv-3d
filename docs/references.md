@@ -80,3 +80,11 @@
 - CC BY-SA 2.0: Dennis G. Jarvis (две на театъра); CC BY 2.0: Kyle Taylor (три), Boyko Blagoev; CC BY 2.5: N. Lazarov
 
 Надписите по дюкяните са измислени. Двете статуи на сцената са опростени фигури, не копия.
+
+**Военният клуб и бившият Партиен дом** (`src/klub.ts`). Очертанията са от OpenStreetMap и въздушната снимка от 2024. Снимките са само разгледани: нищо от тях не е в играта.
+
+- Клубът, Wikimedia Commons, около 6 MB: Gitanes232 (десет, CC BY-SA 4.0), Ivan Plachkov (CC0), Mister No (CC BY 3.0)
+- Партийният дом: свободна снимка на кулата не намерих. Ниското тяло се вижда на снимка от Mister No (CC BY 3.0). Кулата е по снимки към новини в stroiteli-bg.com, dir.bg, plovdiv24.bg, plovdiv-online.com, marica.bg и bnr.bg: те **не са със свободен лиценз**, затова от тях са взети само броят на полетата и етажите, подредбата и цветовете
+- История на клуба: [Lost in Plovdiv](https://www.lostinplovdiv.com/en/articles/the-military-club-in-plovdiv-a-place-for-endless-celebration)
+
+Рекламните пана върху покрива на филхармонията и паметникът пред клуба не са показани.
