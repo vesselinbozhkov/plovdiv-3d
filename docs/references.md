@@ -90,3 +90,24 @@
 Рекламните пана върху покрива на филхармонията и паметникът пред клуба не са показани.
 
 **Стълбите „Каменица“** (`src/kamenitsa.ts`, `data/kamenitsa.json`). Контурите, броят на стъпалата и дължината са по OSM и въздушната снимка от 2024, височината е по държавния повърхностен модел и по снимка. Видът е по една снимка на място от [Komoot](https://www.komoot.com/highlight/3848831), само разгледана: нищо от нея не е в играта. Историята: [Lost in Plovdiv](https://www.lostinplovdiv.com/en/articles/what-was-in-place-of-the-stairs-of-kamenitza). Паметникът на Мильо и знакът „Пловдив 2019“ не са копирани.
+
+**Ректоратът на ПУ, Халите, бившата БНБ и Пешеходният мост** (`src/rektorat.ts`, `src/hali.ts`, `src/bnb.ts`, `src/most.ts`). Очертанията са от OpenStreetMap и въздушната снимка от 2024. Снимките са само разгледани: нищо от тях не е в играта.
+
+- Ректоратът, Wikimedia Commons: RawrzOr (три, CC BY-SA 3.0). Архитектът и френският колеж са по [uni-plovdiv.bg](https://uni-plovdiv.bg).
+- БНБ, Wikimedia Commons: Gitanes232 (три, CC BY-SA 4.0)
+- Мостът, Wikimedia Commons: „Bridge above Maritsa river, Plovdiv 2018-09-06“ (CC BY-SA 4.0), „Plovdiv, Pedestrian Bridge, 2008“ и „Pedestrian Bridge in Plovdiv“ (лицензите на последните две не са проверени). Данните за строежа са по статията в българската Уикипедия.
+- Улични кадри от Mapillary (CC BY-SA): Kristiqn, ivanatora, neau, artenovis9020
+- Снимки **без свободен лиценз**, само разгледани: мостът в opoznai.bg и входът на Халите в marica.bg
+
+Имената на магазините и дюнерите са общи, без търговски марки. Рисунките по източната стена на Халите са собствени.
+
+**Площад „Съединение“, Дондуковата градина, електроразпределението и Природонаучният музей** (`src/saedinenie.ts`, `src/dondukova.ts`, `src/evn.ts`, `src/muzei.ts`). Очертанията са от OpenStreetMap и въздушната снимка от 2024. Снимките са само разгледани: нищо от тях не е в играта.
+
+- Паметникът, Wikimedia Commons: VladislavNedelev и Neriyana Ivanova (CC BY-SA 3.0), Martijn Munneke (CC BY 2.0), Hans Birger Nilsen (CC BY-SA 2.0)
+- Градината и паметниците в нея, Wikimedia Commons: VladislavNedelev (CC BY-SA 3.0), Gitanes232 (CC BY-SA 4.0)
+- Зала „Лотос“, Wikimedia Commons: podtepeto.com и alternativeplovdiv.com (CC BY-SA 4.0)
+- Музеят, Wikimedia Commons: Agity88 (три, CC BY-SA 4.0)
+- Сградата на електроразпределението и „Христо Г. Данов“: улични кадри от Mapillary (CC BY-SA), ivanatora
+- Историята: статиите „Дондукова градина“, „Зала Лотос Пловдив“ и „Регионален природонаучен музей (Пловдив)“ в българската Уикипедия
+
+Паметникът на Съединението е съвременна авторска творба, затова скулптурата в играта е собствена и опростена, а не копие. Табелите на електроразпределението са с измислен общ надпис.
