@@ -1,5 +1,5 @@
-import { project } from './geo';
-export interface Place { id: string; name: string; text: string; x: number; z: number; go: [number, number]; look: [number, number]; r: number; menu?: boolean }
+import { project } from './geo'; import EDU from './edu-places.json';
+export interface Place { id: string; name: string; text: string; x: number; z: number; go: [number, number]; look: [number, number]; r: number; menu?: boolean; group?: string }
 const P = (id: string, name: string, lat: number, lon: number, go: [number, number], look: [number, number], r: number, text: string, menu = false): Place => { const [x, z] = project(lat, lon); return { id, name, text, x, z, go, look, r, menu }; };
 export const PLACES: Place[] = [
   P('dzhumaya', 'Джумая джамия', 42.14790, 24.74833, [-176, -62], [-137, -45], 45, 'Три оловни купола в средната редица и ниски сводове от двете страни. Стените са от камък в мрежа от тухли, а минарето носи червени ромбове върху светла мазилка.', true),
@@ -89,5 +89,6 @@ export const PLACES: Place[] = [
   P('mckp', 'Поликлиниката в Кючук Париж', 42.12859, 24.73308, [-1408, 2124], [-1399, 2101], 40, 'Медицинският център на улица „Георги Кондолов“ стои сред дървета.', true),
   P('grobishta', 'Централните гробища', 42.14948, 24.76694, [1232, -92], [1250, -104], 150, 'Гробищният храм „Св. Архангел Михаил“ с бялата аркада, алеите и старите гробове.', true),
   P('voennigrobove', 'Военните гробове', 42.14788, 24.76553, [1302, -52], [1284, -42], 22, 'Редове малки бели камъни и кръгъл площад с паметник.', true),
+  ...EDU as unknown as Place[], // училища, градини, ясли, управления: scripts/edu.mjs
   P('river', 'Марица', 42.1545, 24.7452, [-392, -600], [-430, -760], 70, 'Реката дели стария град от Кършияка. Пешеходният мост продължава оста на Главната.', true),
 ];
