@@ -5,11 +5,11 @@
  "parts": 58,
  "outlineReplaced": 20,
  "ms": 3492,
- "kept": 29583,
- "buildings": 29583,
- "inB": 6001,
+ "kept": 29588,
+ "buildings": 29588,
+ "inB": 6003,
  "heights": {
-  "height": 54,
+  "height": 58,
   "levels": 28664,
   "neighbours": 48,
   "type": 849,
@@ -17,45 +17,45 @@
  },
  "heightsB": [
   1,
-  5861,
+  5863,
   10,
   129
  ],
- "skeletonOk": 11178,
+ "skeletonOk": 14870,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 210175,
- "lamps": 18167,
- "steps": 473,
+ "trees": 227262,
+ "lamps": 18066,
+ "steps": 463,
  "stairs": {
   "under": 76,
   "terrain": 392,
   "porch": 29,
-  "bridge": 37,
+  "bridge": 36,
   "counted": 251
  },
  "roads": {
-  "passages": 340,
-  "trimmed": 42,
-  "indoor": 91,
-  "dropped": 97,
-  "shifted": 82
+  "passages": 353,
+  "trimmed": 41,
+  "indoor": 93,
+  "dropped": 95,
+  "shifted": 83
  },
- "rocks": 4047,
- "walls": 29782,
- "bridges": 75,
+ "rocks": 8723,
+ "walls": 29706,
+ "bridges": 72,
  "tiles": 672,
- "MB": 23,
+ "MB": 25.5,
  "peaks": [
   {
    "name": "Сахат тепе",
-   "dem": 213.7,
+   "dem": 213.8,
    "osm": 210.7,
    "src": "OSM"
   },
   {
    "name": "Младежки хълм",
-   "dem": 285,
+   "dem": 286.3,
    "osm": 285.5,
    "src": "Община Пловдив"
   },
