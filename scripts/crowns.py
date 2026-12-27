@@ -4,7 +4,7 @@
 # python -X utf8 scripts/crowns.py OUT.jpg РАЗМЕР x,z ...   оглед
 import json, os, sys, numpy as np; from PIL import Image, ImageDraw; from multiprocessing import Pool
 from scipy import ndimage as nd
-G = 'data/raw/gov'; I = json.load(open('public/data/index.json', encoding='utf8')); M = json.load(open(G + '/ortho.json')); T = np.array(json.load(open(G + '/grid.json')))
+G = 'data/raw/gov'; I = json.load(open('data/extent.json', encoding='utf8')); M = json.load(open(G + '/ortho.json')); T = np.array(json.load(open(G + '/grid.json')))
 B = lambda x, z: [x * 0 + 1, x / 1e3, z / 1e3, x * x / 1e6, x * z / 1e6, z * z / 1e6, x ** 3 / 1e9, x * x * z / 1e9, x * z * z / 1e9, z ** 3 / 1e9]
 Q = np.stack(B(T[:, 0], T[:, 1]), 1); CE = np.linalg.lstsq(Q, T[:, 2], rcond=None)[0]; CN = np.linalg.lstsq(Q, T[:, 3], rcond=None)[0]
 W, H = (I['w'] - 1) * I['cell'], (I['h'] - 1) * I['cell']; K, S, P = 2, 256, 28

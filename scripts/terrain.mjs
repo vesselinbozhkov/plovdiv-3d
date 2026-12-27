@@ -1,6 +1,6 @@
 // Релеф, стълби, подпорни стени и изравняване на улиците върху мрежа 2 м.
-import fs from 'node:fs'; import { createHash } from 'node:crypto'; import { BBOX_C, project, unproject, toUTM } from './geo.mjs'; import { loadGrid } from './grids.mjs';
-export const CELL = 2, MARGIN = 520;
+import fs from 'node:fs'; import { createHash } from 'node:crypto'; import { EXT, project, unproject, toUTM } from './geo.mjs'; import { loadGrid } from './grids.mjs';
+export const CELL = 2;
 /** Гаусово изглаждане с три плъзгащи средни: времето не зависи от радиуса. */
 export function blur(src, w, h, s) {
   const r = Math.max(1, Math.round((Math.sqrt(4 * s * s + 1) - 1) / 2)), pass = (a, n, m, sn, sm) => { const o = new Float32Array(a.length), k = 1 / (2 * r + 1); for (let q = 0; q < m; q++) { const at = i => a[q * sm + Math.min(n - 1, Math.max(0, i)) * sn]; let v = 0; for (let i = -r; i <= r; i++) v += at(i); for (let i = 0; i < n; i++) { o[q * sm + i * sn] = v * k; v += at(i + r + 1) - at(i - r); } } return o; };
@@ -19,8 +19,8 @@ function copernicusLow() {
 function cached(key, n, make) { const f = 'data/raw/gov/base.bin', m = f + '.key'; if (fs.existsSync(f) && fs.existsSync(m) && fs.readFileSync(m, 'utf8') === key) { const b = fs.readFileSync(f), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return [0, 1, 2, 3].map(i => a.slice(i * n, i * n + n)); } const r = make(), a = new Float32Array(n * 4); r.forEach((v, i) => a.set(v, i * n)); fs.writeFileSync(f, Buffer.from(a.buffer)); fs.writeFileSync(m, key); return r; }
 /** Релеф: терен на МЗХ (без сгради и дървета, 8 м), допълнен по голите скали от повърхностния модел (4 м). Върховете не се нагласяват към известни височини: те са само за проверка. */
 export function buildTerrain() {
-  const [x0, z1] = project(BBOX_C[0], BBOX_C[1]), [x1, z0] = project(BBOX_C[2], BBOX_C[3]), ox = Math.floor((x0 - MARGIN) / 256) * 256, oz = Math.floor((z0 - MARGIN) / 256) * 256;
-  const w = Math.ceil((x1 + MARGIN - ox) / 256) * 256 / CELL + 1, h = Math.ceil((z1 + MARGIN - oz) / 256) * 256 / CELL + 1, key = createHash('md5').update(fs.readFileSync('scripts/terrain.mjs')).digest('hex') + w + '_' + h; const [g, bare, up, g0] = cached(key, w * h, () => {
+  const { ox, oz, w, h } = EXT;
+  const key = createHash('md5').update(fs.readFileSync('scripts/terrain.mjs')).digest('hex') + [ox, oz, w, h].join('_'); const [g, bare, up, g0] = cached(key, w * h, () => {
   const D = loadGrid('dtm'), S = loadGrid('dsm'), g0 = new Float32Array(w * h), up = new Float32Array(w * h), veg = fs.readFileSync('data/raw/gov/veg1.u8'), VW = (w - 1) * CELL;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, e = toUTM(ox + i * CELL + .5, oz + j * CELL + .85); g0[k] = D.en(...e); up[k] = S.en(...e); }
   // едрата форма в ниското е средно от два независими източника: снимачния терен и радарния Copernicus (изчистен от сгради). Проверено по ICESat-2: грешката пада с около 25%

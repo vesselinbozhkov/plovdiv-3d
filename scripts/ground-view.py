@@ -1,6 +1,6 @@
 # Оглед: въздушна снимка с ръба на платното от модела до картата на настилките. python -X utf8 scripts/ground-view.py OUT.jpg РАЗМЕР x,z [x,z ...]
 import sys, gzip, json, numpy as np; from PIL import Image
-sys.path.insert(0, 'scripts'); I = json.load(open('public/data/index.json')); W, H = (I['w'] - 1) * 2, (I['h'] - 1) * 2; N = 258
+sys.path.insert(0, 'scripts'); I = json.load(open('data/extent.json')); W, H = (I['w'] - 1) * 2, (I['h'] - 1) * 2; N = 258
 P = np.array([[150,130,95],[95,95,100],[205,200,185],[70,130,45],[140,125,110],[200,175,120],[170,170,165],[255,255,255]], np.uint8)
 rgb = np.memmap('data/raw/gov/rgb1.u8', np.uint8, 'r').reshape(H, W, 3)
 def tile(i, j):

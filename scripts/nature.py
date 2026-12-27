@@ -25,7 +25,7 @@ def nature(x0, z0, w, h):
     rock = nd.gaussian_filter(rk.astype(np.float32), 1.) * 1.5
     F = feat(a); D = np.stack([-.5 * np.einsum('...i,ij,...j', F - mu, ic, F - mu) - .5 * ld for _, mu, ic, ld in model()], -1); D = np.stack([nd.gaussian_filter(D[..., k], 1.5) for k in range(4)], -1); c = D.argmax(-1); q = lambda v: v.astype(np.float32).reshape(h, 2, w, 2).mean((1, 3))
     return (np.minimum(1, q(rock)) * 255).astype(np.uint8), np.where(q(c == 0) > .5, 1, np.where(q(c == 1) >= .5, 2, 0)).astype(np.uint8)
-near = lambda x, z: z < 128 or (-2300 < x < 800 and z < 1900)
+near = lambda x, z: z < 128 or x < -2300 and z < 1400 or (-2300 < x < 800 and z < 1900)
 def job(ij):
     r, w = nature(I['ox'] + ij[0] * S - P, I['oz'] + ij[1] * S - P, S + 2 * P, S + 2 * P); return ij, r[P:-P, P:-P], w[P:-P, P:-P]
 if __name__ == '__main__':

@@ -3,7 +3,7 @@ import json, glob, os, sys, math
 import numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
-G = 'data/raw/gov'; I = json.load(open('public/data/index.json')); M = json.load(open(G + '/ortho.json'))
+G = 'data/raw/gov'; I = json.load(open('data/extent.json')); M = json.load(open(G + '/ortho.json'))
 T = np.array(json.load(open(G + '/grid.json'))); B = lambda x, z: [x * 0 + 1, x / 1e3, z / 1e3, x * x / 1e6, x * z / 1e6, z * z / 1e6, x ** 3 / 1e9, x * x * z / 1e9, x * z * z / 1e9, z ** 3 / 1e9]
 Q = np.stack(B(T[:, 0], T[:, 1]), 1); CE = np.linalg.lstsq(Q, T[:, 2], rcond=None)[0]; CN = np.linalg.lstsq(Q, T[:, 3], rcond=None)[0]; print('грешка на преобразуването, м', np.abs(Q @ CE - T[:, 2]).max().round(3), np.abs(Q @ CN - T[:, 3]).max().round(3))
 W, H = (I['w'] - 1) * I['cell'], (I['h'] - 1) * I['cell']; S, K = M['s'], 2; nx, ny = (M['e1'] - M['e0']) // S, (M['n1'] - M['n0']) // S; mos = np.zeros((ny * S * K, nx * S * K, 3), np.uint8); miss = 0
@@ -22,3 +22,4 @@ for r in range(0, H, 256):
 f = out.astype(np.float32); s = f.sum(2) + 1; exg = (2 * f[..., 1] - f[..., 0] - f[..., 2]) / s
 print('зеленина, процентили', np.percentile(exg[::8, ::8], [5, 25, 50, 75, 95]).round(3))
 out.tofile(G + '/rgb1.u8'); np.clip((exg + .05) / .25 * 255, 0, 255).astype(np.uint8).tofile(G + '/veg1.u8'); Image.fromarray(out[::4, ::4]).save(G + '/rgb4.jpg', quality=88)
+Image.fromarray(out[:H // 8 * 8, :W // 8 * 8].reshape(H // 8, 8, W // 8, 8, 3).mean((1, 3)).astype(np.uint8)).save('public/data/dalech.jpg', quality=80) # цветът на далечната земя в играта, 8 м на точка

@@ -1,4 +1,5 @@
 // Единствената функция за преобразуване координати <-> метри (ползва се от всички скриптове).
+import fs from 'node:fs';
 export const LAT0 = 42.1475, LON0 = 24.75;
 const f = LAT0 * Math.PI / 180;
 export const MLAT = 111132.954 - 559.822 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f);
@@ -6,7 +7,9 @@ export const MLON = 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f) + 0.118 * M
 export const project = (lat, lon) => [(lon - LON0) * MLON, -(lat - LAT0) * MLAT]; // [x, z]
 export const unproject = (x, z) => [LAT0 - z / MLAT, LON0 + x / MLON];
 export const BBOX_B = [42.138, 24.738, 42.156, 24.760];
-export const BBOX_C = [42.120, 24.715, 42.165, 24.785];
+export const BBOX_C = [42.120, 24.715, 42.165, 24.785]; // първият обхват; границата на града е в data/granica.json
+/** Рамката на модела в местни метри: { ox, oz, w, h, cell }. Кратна на 256 м спрямо старата, за да съвпадат плочките. */
+export const EXT = JSON.parse(fs.readFileSync('data/extent.json')), EXT_BB = [unproject(0, EXT.oz + (EXT.h - 1) * EXT.cell)[0], unproject(EXT.ox, 0)[1], unproject(0, EXT.oz)[0], unproject(EXT.ox + (EXT.w - 1) * EXT.cell, 0)[1]];
 /** WGS84 -> UTM 35N (EPSG:32635), ред на Крюгер; точност под милиметър в тази зона. */
 export function utm(lat, lon) {
   const a = 6378137, F = 1 / 298.257223563, n = F / (2 - F), A = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64), al = [n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240], e = Math.sqrt(F * (2 - F));
