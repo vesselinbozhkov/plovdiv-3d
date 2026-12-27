@@ -1,38 +1,38 @@
 {
  "osmIn": 18341,
- "landmark": 176,
+ "landmark": 180,
  "invalid": 14,
  "parts": 53,
  "outlineReplaced": 18,
  "ms": 3492,
- "kept": 29040,
- "buildings": 29040,
- "inB": 5884,
+ "kept": 29031,
+ "buildings": 29031,
+ "inB": 5877,
  "heights": {
-  "height": 42,
-  "levels": 28145,
+  "height": 41,
+  "levels": 28141,
   "neighbours": 47,
-  "type": 843,
+  "type": 842,
   "dsm": 39
  },
  "heightsB": [
-  1,
-  5746,
+  0,
+  5740,
   9,
   128
  ],
- "skeletonOk": 14726,
+ "skeletonOk": 14725,
  "skeletonFail": 0,
  "osmTrees": 2204,
- "trees": 222576,
+ "trees": 222588,
  "lamps": 18062,
- "steps": 497,
+ "steps": 491,
  "stairs": {
   "under": 75,
-  "terrain": 436,
-  "porch": 23,
+  "terrain": 431,
+  "porch": 22,
   "bridge": 33,
-  "counted": 243
+  "counted": 238
  },
  "roads": {
   "passages": 304,
@@ -41,7 +41,7 @@
   "dropped": 95,
   "shifted": 83
  },
- "rocks": 8764,
+ "rocks": 8659,
  "walls": 28656,
  "bridges": 70,
  "tiles": 672,
@@ -67,7 +67,7 @@
   },
   {
    "name": "Бунарджик",
-   "dem": 260.1,
+   "dem": 259.9,
    "osm": 265,
    "src": "Община Пловдив"
   }
