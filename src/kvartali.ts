@@ -90,7 +90,7 @@ function blok(F: Face, b: Q, c: C, ya: number, yb: number, bl: number, ground: b
     const w = Math.min(nw ? 1.6 : pn ? (i % 2 ? 1.5 : 2.05) : 1.6, bw * .64), wood = !smooth && r > .72; win(F, u, y0 + .88, w, Math.min(1.42, yb - y0 - 1.1), { f: smooth ? fm : wood ? WOOD : PVC, n: w > 1.9 ? 3 : 2, tr: wood ? .7 : undefined, rol: smooth ? 0 : rolS(r), bars: l === 0 && r > .4 && !nw, rec: nw ? .2 : .14, s: b.rn ? WHT : undefined, b: .1 });
     if (F.near && !nw && fr(r * 13.7) < (pn ? .2 : .14) && l) { const x = u + w / 2 + .55; if (x < L - .5) F.ac(x, y0 + .7); } } }
   if (nw) F.box(0, L, yb - .12, yb + .06, 0, .1, DARK); else if (k === 'kt') F.box(0, L, yb - .22, yb - .02, 0, b.rt ? .12 : .35, as(dk(c, 1.08), 0)); else if (pn) F.box(0, L, yb - .08, yb + .05, 0, .06, CONC);
-  if (front && bl < 1.5 && L > 5 && !pn) F.pipe(L - .16, yb - .3); if (F.near && dr.length && L > 6) F.plate(String(1 + b.s % 98)); void shopTop;
+  if (front && bl < 1.5 && L > 5 && !pn) F.pipe(L - .16, yb - .3); if (F.near && dr.length && L > 6) F.plate(String(1 + b.s % 98), yb); void shopTop;
 }
 /** Къщи и вили. */
 function house(F: Face, b: Q, c: C, ya: number, yb: number, bl: number, ground: boolean, front: boolean, edge: number) {
@@ -105,7 +105,7 @@ function house(F: Face, b: Q, c: C, ya: number, yb: number, bl: number, ground: 
     if (l === 0 && i === gi && F.gnd(u - 1.2, u + 1.2) < .5 && bw > 2.8) { gdoor(F, u, 2.4, 2.15, GAR[b.s % 6], c); continue; }
     if (l > 0 && i === bi) { win(F, u, y0 + .1, Math.min(1.7, bw * .6), 2.1, { f: fm, n: 2, sill: null }); const w = Math.min(L - .6, bw * (R(14) < .4 ? 2 : 1.05)), a = Math.max(.3, Math.min(L - .3 - w, u - w / 2)), q = R(15); if (hv) { F.box(a, a + w, y0 - .16, y0, 0, 1.3, WHT); F.balu(a, a + w, y0, 1.3, as(WHT, 0)); } else balc(F, b, a, a + w, y0, f, 1.2, q < .5 ? 0 : q < .75 ? 1 : 2, as(dk(c, 1.1), 0), b.s + l); continue; }
     const w = Math.min(hv ? 1.4 : k === 'h1' ? 1.15 : hs ? 1 + r * .7 : 1.35, bw * .62), h = Math.min(hs ? 1.1 + r * .3 : 1.35, yb - y0 - 1.05); if (h < .5) continue; win(F, u + (hs ? (r - .5) * .5 : 0), y0 + .85, w, h, { f: hs && r > .75 ? WOOD : fm, n: 2, s: tr, b: .1, tr: fm === WOOD ? .68 : undefined, rol: k === 'h2' ? rolS(r) : 0, bars: l === 0 && r > .55, hood: hv && l === 1, shut: k === 'h1' && R(16) < .25 && bw > 2.8 ? GAR[b.s % 6] : null }); if (F.near && fr(r * 7.3) < .1 && bw > w + 1.2) F.ac(u + w / 2 + .5, y0 + .75); } }
-  if (hv) { F.box(0, L, yb - .3, yb - .06, 0, .16, WHT); for (const u of [0, L - .3]) for (let y = .95; y < yb - .5; y += .5) F.box(u, u + .3, y, y + .42, 0, .04, WHT); } if (front && L > 4) F.pipe(L - .12, yb - .1); if (front && di >= 0) F.plate(String(1 + b.s % 78));
+  if (hv) { F.box(0, L, yb - .3, yb - .06, 0, .16, WHT); for (const u of [0, L - .3]) for (let y = .95; y < yb - .5; y += .5) F.box(u, u + .3, y, y + .42, 0, .04, WHT); } if (front && L > 4) F.pipe(L - .12, yb - .1); if (front && di >= 0) F.plate(String(1 + b.s % 78), yb);
   if (F.near && front && hv && b.rt && L > 7 && L < 24 && b.lv > 1) gableTop(F, L / 2, yb, Math.min(4, L * .4), c, WHT, b.s);
 }
 const LET = (F: Face, u: number, y: number, h: number, t: string, c: string, d = .06, w = 30) => F.g.signs.push({ p: F.p(u, y, d), r: F.r, w: Math.min(w, t.length * h * .72), h, t, c });
