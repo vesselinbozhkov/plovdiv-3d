@@ -22,7 +22,7 @@ function part(q: THREE.BufferGeometry, mat: THREE.Material, s: number, n: number
   m.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r, f = S.lod; q.setDrawRange(s, d < 110 * f ? n[2] : d < 320 * f ? n[1] : n[0]); }; m.onBeforeShadow = () => q.setDrawRange(s, n[0]); return m;
 }
 /** Обекти от много клетки: отблизо се рисуват клетките, отдалеч само едрите части с едно повикване. */
-const many: { far: THREE.Mesh; near: THREE.Mesh[]; c: THREE.Vector3; r: number; on: number }[] = [];
+export const many: { far: THREE.Mesh; near: THREE.Mesh[]; c: THREE.Vector3; r: number; on: number }[] = [];
 export function tick(cam: THREE.Vector3) { for (const o of many) { if (!o.far.visible) continue; const on = Math.hypot(cam.x - o.c.x, cam.y - o.c.y, cam.z - o.c.z) - o.r < 330 * S.lod ? 1 : 0; if (on === o.on) continue; o.on = on; if (on) o.far.layers.disableAll(); else o.far.layers.enable(0); for (const m of o.near) m.visible = !!on; } }
 /** Далечната мрежа представя целия обект: видимостта, сенките и изтриването минават през нея. */
 function gather(all: THREE.Mesh[], far: THREE.BufferGeometry, mat: THREE.Material, whole: THREE.Sphere) {
