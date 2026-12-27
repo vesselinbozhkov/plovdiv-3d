@@ -1,6 +1,6 @@
 // Старият град: къщите Куюмджиоглу (Етнографският музей), Георгиади, Балабанова, Хиндлиян, Недкович, Чомаков, Мавриди (Ламартин) и Антониади (аптеката) и храмовете „Св. св. Константин и Елена“, „Успение Богородично“ и „Света Марина“, моделирани на ръка.
 // Очертанията са от OpenStreetMap и въздушната снимка от 2024, видът е по снимки (docs/references.md). Рисунките по фасадите са свободни орнаменти, а не копия.
-import type { World } from './world'; import { Face } from './glavnata'; import { door, win } from './facades'; import { signMesh } from './hero'; import { X, dk, lathe, rn, type C, type Q3, type V2 } from './geom'; import type * as THREE from 'three';
+import { seen } from './nastroiki'; import type { World } from './world'; import { Face } from './glavnata'; import { door, win } from './facades'; import { signMesh } from './hero'; import { X, dk, lathe, rn, type C, type Q3, type V2 } from './geom'; import type * as THREE from 'three';
 import { Build, area, free, inset, len, lerp, stairs, type At } from './central'; import { outward, post, roof4, sign, tube, wallCol } from './parts'; import { bow, fq, two } from './tribuni'; import { inRing } from './geo';
 const TIL = X('#a5664b', 9), WD = X('#4a3021', 6), WD2 = X('#6b4630', 6), SHT = X('#57382a', 6), CRE = X('#e9e0cb', 6), WHT = X('#ece8dd', 17), RUB = X('#a99b84', 15), RB2 = X('#8f8372', 15), MRB = X('#d8d2c4', 16), IRN = X('#2b2d2f', 5), LED = X('#5d6a68', 5), GLD = X('#c9a24a', 5), COP = X('#b98a4e', 5), BRC = X('#a4634a', 11);
 /** Варова боя: сценичната светлина насища цветовете, затова са по-приглушени от снимките. */
@@ -110,5 +110,5 @@ function marina(g: Build, at: At) {
 }
 export function buildStargrad(w: World) {
   const at: At = (x, z) => w.at(x, z), rooms = Face.rooms; Face.rooms = false; const g = new Build(at), k = new Build(at); for (const f of [ethno, georgiadi, nedkovich, balabanov, hindliyan, konstantin]) { f(g, at); g.faces.length = 0; } for (const f of [chomakov, antoniadi, mavridi, klianti, stambolyan, danchov, uspenie, marina]) { f(k, at); k.faces.length = 0; } Face.rooms = rooms; const M: THREE.Mesh[] = []; void rn;
-  return { finish() { for (const b of [g, k]) { const m = b.mesh(w.mats.hero); w.scene.add(m); M.push(m); w.addStatic(b.col); w.scene.add(signMesh(b.signs)!); } free(g, k); }, update(p: { x: number; z: number }) { for (const m of M) m.visible = Math.hypot(p.x - 180, p.z + 120) < 1900; } };
+  return { finish() { for (const b of [g, k]) { const m = b.mesh(w.mats.hero); w.scene.add(m); M.push(m); w.addStatic(b.col); w.scene.add(signMesh(b.signs)!); } free(g, k); }, update(p: { x: number; z: number }) { for (const m of M) m.visible = seen(p, 180, -120, 1900); } };
 }
