@@ -15,5 +15,7 @@ float d=max(0.,dot(normalize(vN),uSun));c*=fogColor*.55+uSunC*d*.32;float t=1.-e
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.matrixAutoUpdate = false; me.renderOrder = -1; return me;
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.matrixAutoUpdate = false; me.renderOrder = -1;
+  /** Градът стига по-далеч от вътрешния ръб на хоризонта: в крайните квартали планината се отдръпва пред играча, иначе би минала над него. */
+  let ox = 0, oz = 0; me.onBeforeRender = (_r, _s, cam) => { const x = cam.matrixWorld.elements[12], z = cam.matrixWorld.elements[14], d = Math.hypot(x, z), k = Math.max(0, d - 5400) / (d || 1); if (Math.abs(x * k - ox) + Math.abs(z * k - oz) < .5) return; ox = x * k; oz = z * k; me.position.set(ox, 0, oz); me.updateMatrix(); me.matrixWorld.copy(me.matrix); }; return me;
 }

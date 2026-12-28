@@ -18,13 +18,20 @@ export function win(F: Face, u: number, y: number, w: number, h: number, o: W = 
   if (o.shut) { const sw = w * .5, c = o.shut; for (const [a, b] of [[l - .04 - sw, l - .04], [r + .04, r + .04 + sw]]) { F.box(a, b, y - .02, t + .02, .02, .06, c); for (const [p, q] of [[y + .08, y + h * .48], [y + h * .54, t - .08]]) F.raw(a + .06, b - .06, p, q, .063, dk(c, .72)); } }
   if (o.bars) { for (let k = l + .12; k < r - .04; k += .14) F.raw(k - .008, k + .008, y, t, .02, IRN); for (const q of [y + h * .33, y + h * .66]) F.raw(l, r, q - .01, q + .01, .022, IRN); }
 }
+/** Високо стълбище покрай фасадата: слиза към по-високия терен и не излиза на улицата. */
+export function pokray(F: Face, l: number, r: number, y: number, c: C, D = 1.15) {
+  const run = (q: number) => { const e = q < 0 ? l : r; let k = 1; for (; k < 24; k++) { const u = e + q * (k + .5) * .29, p = F.xz(u, .6), h = F.g.gy(p[0], p[1]) - F.y0; if (y - k * .165 < h + .1) break; } return { k, room: (q < 0 ? l : F.L - r) - k * .29 }; }, A = run(-1), B = run(1), q = A.room > .1 && (B.room <= .1 || A.k <= B.k) ? -1 : 1, n = (q < 0 ? A : B).k, e = q < 0 ? l : r;
+  for (let k = 1; k < n; k++) { const a = e + q * (k - 1) * .29, z = e + q * k * .29, t = y - k * .165; F.box(Math.min(a, z), Math.max(a, z), t - 1.6, t, -.02, D, ST); if (k % 3 === 1) F.box((a + z) / 2 - .02, (a + z) / 2 + .02, t, t + .92, D - .07, D - .03, c); }
+  for (const h of [.5, .92]) { const P = (u: number, v: number, d: number) => F.p(u, v, d), u0 = e, u1 = e + q * (n - 1) * .29, v0 = y + h, v1 = y - (n - 1) * .165 + h, [a, z, va, vz] = q < 0 ? [u1, u0, v1, v0] : [u0, u1, v0, v1]; F.g.quad(P(a, va, D - .03), P(z, vz, D - .03), P(z, vz + .05, D - .03), P(a, va + .05, D - .03), F.N as C, c); F.g.quad(P(z, vz, D - .07), P(a, va, D - .07), P(a, va + .05, D - .07), P(z, vz + .05, D - .07), F.N.map(v => -v) as C, c); }
+  F.box(l, r, y + .92, y + .97, D - .07, D - .02, c); F.box(l, r, y + .5, y + .54, D - .07, D - .02, c); const o = q < 0 ? r : l; for (const u of [l + .02, r - .06]) F.box(u, u + .04, y, y + .97, D - .07, D - .02, c); F.box(Math.min(o, o - q * -.04), Math.max(o, o - q * -.04), y + .92, y + .97, 0, D - .02, c);
+}
 /** Входна врата със стъпала до терена. */
 export function door(F: Face, u: number, w: number, h: number, c: C, o: { glass?: boolean; s?: C; canopy?: C; n?: number } = {}) {
   const l = u - w / 2, r = u + w / 2, g = Math.min(.05, F.gnd(l, r)), G = -.22, y = 0; F.holes.push([l, r, Math.min(g, y) - .3, h]); const rv = dk(F.c, .9); rv.m = 0; F.side(l, g - .3, h, G, 0, 1, rv); F.side(r, g - .3, h, G, 0, -1, rv); F.lid(l, r, h, G, 0, -1, rv); F.box(l, r, g - .4, y + .03, G - .05, .3, ST);
   const n = o.n ?? (w > 1.25 ? 2 : 1); if (o.glass) { F.glass(l, r, y + .03, h, G + .01, 1); for (let i = 0; i <= n; i++) { const x = l + (w - .07) * i / n; F.raw(x, x + .07, y + .03, h, G + .06, c); } for (const q of [y + .03, y + .9, 2.08, h - .07]) F.raw(l, r, q, q + .07, G + .062, c); }
   else { F.raw(l, r, y + .03, h, G + .04, c); for (let i = 0; i < n; i++) for (const [a, b] of [[.16, .92], [1.02, 1.86]]) { const x = l + w * i / n; F.raw(x + .1, x + w / n - .1, y + a, Math.min(h - .1, y + b), G + .048, dk(c, .62)); F.raw(x + .13, x + w / n - .13, y + a + .03, Math.min(h - .13, y + b - .03), G + .052, dk(c, .9)); } F.box(u + (n > 1 ? .06 : w * .36), u + (n > 1 ? .09 : w * .36 + .03), 1, 1.12, G + .05, G + .11, ZN); }
   const s = o.s; if (s) { F.raw(l - .12, l, Math.min(0, g), h + .12, .035, s); F.raw(r, r + .12, Math.min(0, g), h + .12, .035, s); F.raw(l, r, h, h + .12, .035, s); } if (o.canopy) F.box(l - .35, r + .35, h + .22, h + .32, 0, .95, o.canopy);
-  const dy = y + .03 - g, m = Math.floor(dy / .17); for (let k = 0; k < m; k++) { const t = y + .03 - dy * (k + 1) / (m + 1); F.box(l - .15, r + .15, g - .4, t, .3 + k * .29, .59 + k * .29, ST); }
+  const dy = y + .03 - g, m = Math.floor(dy / .17); if (m > 4) { F.box(l - .2, r + .2, g - .4, y + .03, .28, 1, ST); pokray(F, l - .2, r + .2, y + .03, IRN, 1); } else for (let k = 0; k < m; k++) { const t = y + .03 - dy * (k + 1) / (m + 1); F.box(l - .15, r + .15, g - .4, t, .3 + k * .29, .59 + k * .29, ST); }
 }
 /** Балкон: 0 парапет с решетка, 1 остъклен, 2 плътен парапет. */
 export function balcony(F: Face, u: number, y: number, w: number, d: number, k: number, c: C, c2: C) {

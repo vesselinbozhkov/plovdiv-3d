@@ -1,8 +1,9 @@
 import { project } from './geo'; import EDU from './edu-places.json';
 export interface Place { id: string; name: string; text: string; x: number; z: number; go: [number, number]; look: [number, number]; r: number; menu?: boolean; group?: string }
+import { HRAMOVE } from './hram-mesta';
 const P = (id: string, name: string, lat: number, lon: number, go: [number, number], look: [number, number], r: number, text: string, menu = false): Place => { const [x, z] = project(lat, lon); return { id, name, text, x, z, go, look, r, menu }; };
 /** Местата за тръгване в менюто: само последно направените. Останалите пазят точката на картата и текста си, без бутон. */
-export const START = ['betonen', 'nadlezrodopi', 'komatevski', 'akvedukt', 'akveduktsever'];
+export const START = ['amtii', 'zhulto', 'gratsko', 'nedelya', 'dimitar', 'petkanova', 'petkastara', 'kevork', 'georgi', 'haralampi', 'kiril', 'petarpavel', 'imaret', 'sinagoga', 'rilski', 'mirlikiyski', 'evangelska', 'preobrazhenie'];
 export const PLACES: Place[] = [
   P('dzhumaya', 'Джумая джамия', 42.14790, 24.74833, [-176, -62], [-137, -45], 45, 'Три оловни купола в средната редица и ниски сводове от двете страни. Стените са от камък в мрежа от тухли, а минарето носи червени ромбове върху светла мазилка.', true),
   P('stadium', 'Римски стадион', 42.14770, 24.74803, [-149, 7], [-161, -14], 34, 'Под площада е запазен заобленият северен край на стадион, дълъг около 240 метра. По-голямата част още лежи под Главната.', true),
@@ -158,6 +159,7 @@ export const PLACES: Place[] = [
   P('mckp', 'Поликлиниката в Кючук Париж', 42.12859, 24.73308, [-1408, 2124], [-1399, 2101], 40, 'Медицинският център на улица „Георги Кондолов“ стои сред дървета.', true),
   P('grobishta', 'Централните гробища', 42.14948, 24.76694, [1232, -92], [1250, -104], 150, 'Гробищният храм „Св. Архангел Михаил“ с бялата аркада, алеите и старите гробове.', true),
   P('voennigrobove', 'Военните гробове', 42.14788, 24.76553, [1302, -52], [1284, -42], 22, 'Редове малки бели камъни и кръгъл площад с паметник.', true),
+  ...HRAMOVE, // старите училища и храмовете
   ...EDU as unknown as Place[], // училища, градини, ясли, управления: scripts/edu.mjs
   P('komatevo', 'Коматево', 42.10069, 24.70606, [-3610, 5206], [-3632, 5199], 120, 'Някогашно село, днес южен квартал на Пловдив с тесни улици, дворове и две църкви.', true),
   P('proslav', 'Прослав', 42.12023, 24.68600, [-5296, 3008], [-5290, 3029], 120, 'Западният край на града: ниски къщи с дворове около храма „Св. Атанасий“.', true),
