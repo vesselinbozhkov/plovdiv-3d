@@ -1,6 +1,8 @@
 import { project } from './geo'; import EDU from './edu-places.json';
 export interface Place { id: string; name: string; text: string; x: number; z: number; go: [number, number]; look: [number, number]; r: number; menu?: boolean; group?: string }
 const P = (id: string, name: string, lat: number, lon: number, go: [number, number], look: [number, number], r: number, text: string, menu = false): Place => { const [x, z] = project(lat, lon); return { id, name, text, x, z, go, look, r, menu }; };
+/** Местата за тръгване в менюто: само последно направените. Останалите пазят точката на картата и текста си, без бутон. */
+export const START = ['betonen', 'nadlezrodopi', 'komatevski', 'akvedukt', 'akveduktsever'];
 export const PLACES: Place[] = [
   P('dzhumaya', 'Джумая джамия', 42.14790, 24.74833, [-176, -62], [-137, -45], 45, 'Три оловни купола в средната редица и ниски сводове от двете страни. Стените са от камък в мрежа от тухли, а минарето носи червени ромбове върху светла мазилка.', true),
   P('stadium', 'Римски стадион', 42.14770, 24.74803, [-149, 7], [-161, -14], 34, 'Под площада е запазен заобленият северен край на стадион, дълъг около 240 метра. По-голямата част още лежи под Главната.', true),
