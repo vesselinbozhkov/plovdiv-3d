@@ -13,6 +13,7 @@ export class Hr {
   face(a0: number, b0: number, a1: number, b1: number, dy = 0) { return new Face(this.g, true, this.p(a0, b0), this.p(a1, b1), this.Y + dy); }
   sides([a0, a1, b0, b1]: R4, dy = 0): [Side, Face][] { return [['S', this.face(a0, b1, a1, b1, dy)], ['E', this.face(a1, b1, a1, b0, dy)], ['N', this.face(a1, b0, a0, b0, dy)], ['W', this.face(a0, b0, a0, b1, dy)]]; }
   box(a0: number, a1: number, b0: number, b1: number, y0: number, y1: number, c: C, solid = false) { const p = this.p((a0 + a1) / 2, (b0 + b1) / 2), s = this.g.solid; this.g.solid = solid; this.g.box(p[0], this.Y + y0, p[1], this.t[0], this.t[1], a1 - a0, y1 - y0, b1 - b0, c); this.g.solid = s; }
+  /** Същата плоча, видяна отдолу. */ slabDown([a0, a1, b0, b1]: R4, y: number, c: C) { const s = this.g.solid; this.g.solid = false; this.g.face(this.q(a0, b0, y), this.q(a1, b0, y), this.q(a1, b1, y), this.q(a0, b1, y), c); this.g.solid = s; }
   /** Хоризонтална плоча. */ slab([a0, a1, b0, b1]: R4, y: number, c: C, solid = false) { const s = this.g.solid; this.g.solid = solid; this.g.face(this.q(a0, b1, y), this.q(a1, b1, y), this.q(a1, b0, y), this.q(a0, b0, y), c); this.g.solid = s; }
 }
 /** Отвор с дълбочина, стъкло, решетка и рамка. */
