@@ -17,7 +17,7 @@ export class Traffic {
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d')!; for (const o of [22, 42]) { const a = g.createRadialGradient(20, o, 2, 48, o, 74); a.addColorStop(0, 'rgba(255,240,210,.55)'); a.addColorStop(.35, 'rgba(255,236,200,.24)'); a.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = a; g.beginPath(); g.moveTo(4, o - 4); g.lineTo(128, o - 30); g.lineTo(128, o + 30); g.lineTo(4, o + 4); g.fill(); } const tx = new THREE.CanvasTexture(cv), G = new THREE.PlaneGeometry(15, 7, 5, 1); G.rotateX(-Math.PI / 2); G.translate(9.4, .06, 0); this.glow = new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ map: tx, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false }), 48); this.glow.count = 0; this.glow.frustumCulled = false; this.glow.renderOrder = 3; this.group.add(this.glow); }
   }
   /** За проверките: правоъгълниците на всички коли. */
-  boxes() { return this.cars.map(c => ({ id: c.id, x: c.x, z: c.z, tx: c.tx, tz: c.tz, L: c.L, W: c.W, v: c.v, red: c.red, bus: c.bus, br: c.br })); }
+  boxes() { return this.cars.map(c => ({ id: c.id, x: c.x, z: c.z, tx: c.tx, tz: c.tz, L: c.L, W: c.W, v: c.v, red: c.red, bus: c.bus, br: c.br, y: (c.y0 + c.y1) / 2 })); }
   // ---------- път напред
   private next(c: Car, s: Seg): Conn | null {
     if (c.bus && c.r && !c.done) { const to = c.r.L[c.ri + 1]; if (to) { const o = s.out.filter(q => q.b.l === to); if (o.length) return o.find(q => !q.bus) || o[0]; } c.done = true; }

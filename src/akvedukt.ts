@@ -1,0 +1,46 @@
+// Западният акведукт на Филипопол в разделителната ивица на „Коматевско шосе“, моделиран на ръка по снимки (docs/references.md): две възстановки от 80-те години с арки и корито,
+// ниските пилони около тях и непрекъснатият каменен зид. Местата и стъпката от 7 м са по въздушната снимка от 2024.
+import { seen } from './nastroiki'; import type { World } from './world'; import { X, dk, rn, type C, type Q3, type V2 } from './geom'; import { Build, free, type At } from './central'; import { fq } from './tribuni'; import * as THREE from 'three';
+const BRI = X('#80604f', 11), BR2 = X('#725446', 11), CON = X('#c3bcae', 17), CAP = X('#a29b8e', 17), STO = X('#a3988a', 6), ST2 = X('#8d8273', 6), MOR = X('#6f675c', 6), DRK = X('#4b4640', 3);
+/** a, b = краищата на зида; full = високите пилони с корито, after = нисък пилон след тях, stub = [място, височина]. */
+interface Site { a: V2; b: V2; from: number; to: number; full: number[]; after: number; stub: V2[]; seed: number }
+const SITES: Site[] = [
+  { a: [-2074, 1729.5], b: [-2123, 1817], from: 1, to: 100, full: [31.5, 38.5], after: 45.5, stub: [[17.5, 1.3], [24.5, 4.4], [52.5, 3.4], [59.5, 1.3]], seed: 3 },
+  { a: [-2142.3, 1844.8], b: [-2238.4, 2019.4], from: 9, to: 139, full: [55, 62, 69], after: 76, stub: [[48, 1.2], [83, 5.2], [90, 3.1], [97, 1.5]], seed: 17 }];
+const R = 1.75, D = 1, IMP = 7.9, CROWN = 10.6, PIL = 1.02; // радиус на арката, половин дебелина на тялото, пети на арките, горен ръб на тухлата, половин ширина на пиластъра
+function site(g: Build, S: Site, at: At) {
+  const L = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), t: V2 = [(S.b[0] - S.a[0]) / L, (S.b[1] - S.a[1]) / L], n: V2 = [-t[1], t[0]], gy = (s: number) => at(S.a[0] + t[0] * s, S.a[1] + t[1] * s), P = (s: number, d: number, y: number): Q3 => [S.a[0] + t[0] * s + n[0] * d, y, S.a[1] + t[1] * s + n[1] * d];
+  const box = (s: number, d: number, y0: number, y1: number, l: number, w: number, c: C) => { const p = P(s, d, y0); g.box(p[0], p[1], p[2], t[0], t[1], l, y1 - y0, w, c, false); }, solid = (f: () => void) => { g.solid = true; f(); g.solid = false; };
+  const r = (i: number, k: number) => rn(S.seed + i * 1.37, k);
+  const PAL = ['#a89c8b', '#94897a', '#b3a693', '#8a7d6d', '#a08a76', '#9a958b'].map(h => X(h, 6)); let sd = S.seed * 100;
+  /** Зидария от ломен камък по отвесна страна: неравни камъни върху по-тъмен хоросан. e = накъде гледа, along = по оста или напречно. */
+  const rubble = (s0: number, s1: number, d: number, e: number, y0: number, y1: number, along = true) => { const Q = (u: number, y: number, o: number) => along ? P(u, d + e * o, y) : P(d + e * o, u, y), N: Q3 = along ? [n[0] * e, 0, n[1] * e] : [t[0] * e, 0, t[1] * e]; let y = y0; while (y < y1 - .06) { const h = Math.min(y1 - y, .16 + .14 * rn(sd++, 1)); let u = s0; while (u < s1 - .05) { const l = Math.min(s1 - u, .2 + .42 * rn(sd++, 2)), c = PAL[Math.floor(rn(sd, 3) * 6)], o = .015 + .05 * rn(sd, 4), k = () => .02 + .03 * rn(sd++, 5); fq(g, Q(u + k(), y + k(), o), Q(u + l - k(), y + k(), o), Q(u + l - k(), y + h - k(), o), Q(u + k(), y + h - k(), o), N, c); u += l; } y += h; } };
+  const stone = (s: number, d: number, y0: number, y1: number, l: number, w: number) => { box(s, d, y0, y1, l, w, MOR); for (const e of [-1, 1]) { rubble(s - l / 2, s + l / 2, d + e * w / 2, e, Math.max(y0, y1 - 1.3), y1); rubble(d - w / 2, d + w / 2, s + e * l / 2, e, Math.max(y0, y1 - 1.3), y1, false); } };
+  /** Каменна основа и кръстат тухлен пилон с пиластри на бетонни ивици. */
+  const pier = (s: number, h: number, i: number) => {
+    const y = gy(s), hw = 3.5 / 2; solid(() => { stone(s, 0, y - .6, y + .95, hw * 2 + .7, D * 2 + 1.5); for (const e of [-1, 1]) stone(s + (r(i, 1) - .5) * .1, e * (D + .95), y - .6, y + .72 + r(i, e + 4) * .2, PIL * 2 + .75, .7); });
+    const top = y + h; if (h < 1.05) return; solid(() => box(s, 0, y + .95, Math.min(top, y + 1.8), hw * 2 + .36, D * 2 + .36, BR2)); for (const e of [-1, 1]) box(s, e * (D + .42), y + .7, Math.min(top - .02, y + 1.7), PIL * 2 + .4, .62, BR2);
+    if (h < 1.9) { box(s, 0, top, top + .05, hw * 2 + .2, D * 2 + .2, dk(STO, .85)); return; }
+    solid(() => box(s, 0, y + 1.7, Math.min(top, y + IMP), hw * 2, D * 2, BRI)); const tall = h > IMP + 1, pt = tall ? y + CROWN + .1 : top + .12;
+    for (const e of [-1, 1]) for (let q = y + 1.7; q < pt - .05;) { const b = Math.min(pt, q + .48), c = Math.min(pt, b + .82); box(s, e * (D + .22), q, b, PIL * 2, .52, BRI); if (c > b + .02) box(s, e * (D + .24), b, c, PIL * 2 + .02, .54, CON); q = c; }
+    if (h > IMP - .3) for (const e of [-1, 1]) { box(s + e * (hw - .24), 0, y + IMP - .16, y + IMP + .06, .84, D * 2 + .34, CAP); box(s + e * (hw - .28), 0, y + IMP - .3, y + IMP - .16, .7, D * 2 + .18, dk(CAP, .85)); } else box(s, 0, top, top + .12, hw * 2 + .14, D * 2 + .14, CAP); };
+  /** Арка между два пилона; k = докъде е запълнено до коритото, иначе остава само венецът. */
+  const arch = (s0: number, s1: number, fill: boolean, a0 = 0, a1 = Math.PI) => { const m = (s0 + s1) / 2, y = (gy(s0) + gy(s1)) / 2, yi = y + IMP + .06, N = Math.max(4, Math.round(18 * (a1 - a0) / Math.PI)), q = (a: number, ra: number, d: number): Q3 => P(m - Math.cos(a) * ra, d, yi + Math.sin(a) * ra), T = .58, c0 = dk(BRI, 1.08);
+    for (let i = 0; i < N; i++) { const a = a0 + (a1 - a0) * i / N, b = a0 + (a1 - a0) * (i + 1) / N, k = (a + b) / 2, U: Q3 = [t[0] * -Math.cos(k), Math.sin(k), t[1] * -Math.cos(k)]; fq(g, q(a, R, -D), q(b, R, -D), q(b, R, D), q(a, R, D), U.map(v => -v), BR2);
+      for (const e of [-1, 1]) { const N2: Q3 = [n[0] * e, 0, n[1] * e]; fq(g, q(a, R, e * (D + .05)), q(b, R, e * (D + .05)), q(b, R + T, e * (D + .05)), q(a, R + T, e * (D + .05)), N2, i % 2 ? c0 : dk(BRI, .88)); fq(g, q(a, R + T, e * D), q(b, R + T, e * D), q(b, R + T, e * (D + .05)), q(a, R + T, e * (D + .05)), U, BRI); if (fill) { const A = q(a, R + T - .1, e * D), B = q(b, R + T - .1, e * D); fq(g, A, B, [B[0], y + CROWN, B[2]], [A[0], y + CROWN, A[2]], N2, BRI); } }
+      if (!fill) fq(g, q(a, R + T, -D - .05), q(b, R + T, -D - .05), q(b, R + T, D + .05), q(a, R + T, D + .05), U, BR2); }
+    if (a1 < Math.PI) for (const a of [a1]) { const V: Q3 = [t[0] * Math.sin(a), Math.cos(a), t[1] * Math.sin(a)]; fq(g, q(a, R, -D - .05), q(a, R, D + .05), q(a, R + T, D + .05), q(a, R + T, -D - .05), V, BR2); } if (a0 > 0) { const V: Q3 = [-t[0] * Math.sin(a0), -Math.cos(a0), -t[1] * Math.sin(a0)]; fq(g, q(a0, R, -D - .05), q(a0, R, D + .05), q(a0, R + T, D + .05), q(a0, R + T, -D - .05), V, BR2); } };
+  const F = S.full, last = F[F.length - 1], y0 = gy(F[0]), hw = 1.75;
+  F.forEach((s, i) => { pier(s, IMP + 2, i); const y = gy(s); box(s, 0, y + IMP, y + CROWN, hw * 2 - 1.0, D * 2 - .02, BRI); }); pier(S.after, IMP + .02, 9); S.stub.forEach(([s, h], i) => pier(s, h, 20 + i));
+  // арките: запълнени под коритото; над ниския пилон е останал само тухленият венец; в другия край е началото на съборена арка
+  for (let i = 1; i < F.length; i++) arch(F[i - 1], F[i], true); arch(last, S.after, false); arch(F[0] - 7, F[0], true, Math.PI * .66, Math.PI);
+  // коритото: каменни стени, корниз и празна среда
+  { const a = F[0] - 1.9, b = last + 2.3, y = y0 + CROWN, W = 1.18; box((a + b) / 2, 0, y - .02, y + .12, b - a + .5, W * 2 + .3, CAP); for (const e of [-1, 1]) { stone((a + b) / 2, e * (W - .26), y + .12, y + 1.12, b - a, .52); box((a + b) / 2, e * (W - .26), y + 1.12, y + 1.22, b - a + .1, .66, CAP); } box((a + b) / 2, 0, y + .12, y + .2, b - a, W * 1.2, DRK); box((a + b) / 2, 0, y + .92, y + 1.1, b - a - 1, W * 1.2, CAP); for (const [e, q] of [[a - .15, 0], [b + .2, 1]]) for (let k = 0; k < 3; k++) box(e, (k - 1) * .78, y + .1, y + .35 + r(k, 60 + q) * .5, .5, .6, ST2); }
+  // непрекъснатият зид от ломен камък с неравен горен ръб и ниските основи на останалите пилони
+  const taken = [...F, S.after, ...S.stub.map(q => q[0])]; for (let s = S.from, i = 0; s < S.to; i++) { const l = 1 + r(i, 31) * .9, m = s + l / 2, y = gy(m), near = Math.min(...taken.map(q => Math.abs(q - m))), h = (near < 8 ? .72 : .42) + r(i, 32) * .32; solid(() => stone(m, (r(i, 33) - .5) * .12, y - .6, y + h, l + .04, 2.5 + r(i, 34) * .35)); for (let k = 0; k < 2; k++) { const w = .35 + r(i, 40 + k) * .4; box(m + (r(i, 42 + k) - .5) * l * .7, (r(i, 44 + k) - .5) * 1.9, y + h - .1, y + h + .06 + r(i, 46 + k) * .14, w, w * .8, k ? ST2 : STO); } s += l; }
+  const base = ((F[0] % 7) + 7) % 7; for (let s = base, i = 0; s < S.to; s += 7, i++) if (s > S.from + 1 && Math.min(...taken.map(q => Math.abs(q - s))) > 3) pier(s, .7 + r(i, 50) * 1.1, 40 + i);
+}
+export function buildAkvedukt(w: World) {
+  const at: At = (x, z) => w.at(x, z), B = SITES.map(s => { const g = new Build(at), m = s.full[0] / Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), c: V2 = [s.a[0] + (s.b[0] - s.a[0]) * m, s.a[1] + (s.b[1] - s.a[1]) * m]; g.base = at(c[0], c[1]); site(g, s, at); return [g, c] as [Build, V2]; }), U: [THREE.Object3D, V2][] = [];
+  return { finish() { for (const [g, c] of B) { w.addStatic(g.col); const m = g.mesh(w.mats.hero); w.scene.add(m); U.push([m, c]); free(g); } B.length = 0; }, update(p: { x: number; z: number }) { for (const [m, c] of U) m.visible = seen(p, c[0], c[1], 1300); } };
+}
