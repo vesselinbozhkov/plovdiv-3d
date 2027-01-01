@@ -123,6 +123,16 @@ def event(D, k, a, d, lo=90, sec=2.2):
     x = clean(rec(D, f'fsd-{k}.wav', ch=1)[0], 1.4, .05)[int(a * SR):int((a + d) * SR)]; x = band(x, lo, 11000, 2); t = np.arange(len(x)) / SR; x *= np.minimum(1, t / .01) * np.minimum(1, (d - t).clip(0) / .25); return np.pad(x / np.abs(x).max() * .6, (0, int(sec * SR) - len(x)))
 
 
+# ---------- места ----------
+def cups(D, sec=.8):
+    """Чаши, чинийки и лъжички: по един удар в място, от най-ясните мигове на осем записа."""
+    o = []
+    for k, n in (('60469', 1), ('60470', 1), ('60471', 1), ('60473', 1), ('60475', 1), ('214848', 2), ('214849', 2), ('214850', 2), ('131879', 1)):
+        x = band(rec(D, f'fsd-{k}.wav', ch=1)[0], 350, 7500, 2); m = int(sec * SR); x = np.pad(x, (int(.02 * SR), m)); e = env(x, .01)
+        for _ in range(n): i = int(e.argmax()); a = max(0, i - int(.015 * SR)); y = x[a:a + m] * np.linspace(1, 0, m) ** 1.5; y[:200] *= np.linspace(0, 1, 200); o.append(y / np.abs(y).max() * .5); e[max(0, i - m // 2):i + m // 2] = 0
+    return np.concatenate(o)
+
+
 # ---------- кънтеж ----------
 def room(t60, first, lo, hi, size):
     """Отзвук на помещение: няколко ранни отражения от стените, после гъст затихващ край."""
@@ -206,4 +216,7 @@ if __name__ == '__main__':
     save('guma-a', rolling(D, [('233467', 8.9, 1.5, 1), ('233465', 3.5, 1.2, .8)]), '72k', .1, True); save('guma-b', rolling(D, [('237336', 10.5, 1.5, 1), ('3184', 7.3, 1.8, .9)]), '72k', .1, True)
     save('motor-b', engine(D, '369054', 0, None), '64k', .1, True); save('motor-d', engine(D, '401552', 1, 9), '64k', .1, True); save('motor-a', engine(D, '379383', .3, 8.6), '64k', .1, True)
     save('vrati', np.concatenate([event(D, '379372', 0, 1.95), event(D, '379374', 0, 1.9), event(D, '360743', 23.15, 1.3, 300), event(D, '263116', 2.05, 1.1, 200)]), '72k')
-    for k, y in (('k-podlez', room(1.1, 5, 180, 3800, 3.2)), ('k-tunel', room(2.6, 4, 120, 2600, 9))): save(k, y / np.abs(y).max() * .9, '96k')
+    save('chashi', cups(D), '72k'); save('zhabi', chirps(r('pelophylax-1498305.mp3'), 4, 2.4, 700, 6000), '64k')
+    save('reka', ring([(band(r('fsd-411844.wav'), 180, 7000, 2), 1)], 14, 5), '64k', .1, True); save('plisak', ring([(even(band(r('fsd-390287.wav', 4), 160, 7000, 2), 2.5), 1)], 12, 4), '64k', .1, True)
+    save('vyatar', loop(band(r('vyatar.mp3', 26, 23), 170, 7500, 2), 3), '64k', .1, True)
+    for k, y in (('k-podlez', room(1.1, 5, 180, 3800, 3.2)), ('k-tunel', room(2.6, 4, 120, 2600, 9)), ('k-ulica', room(.42, 6, 250, 5200, 4.5))): save(k, y / np.abs(y).max() * .9, '96k')
