@@ -5,6 +5,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { balconies, facade, type Bld } from './facades';
 import { BAY, balcs, belfry, quarter, roofStyle } from './kvartali';
 import { PLANT, CORR, Face, PILOT, inStreet, street } from './glavnata'; import { center } from './center';
+import OLD from '../data/facades-old.json';
 type V2 = [number, number];
 const Q = 50, TS = 256;
 let DBG = false; // ?debug=1: сградите се оцветяват по източника на височината
@@ -61,11 +62,12 @@ function buildings(J: any, near: number, X: number, Z: number) {
   const wall = new Geo(), roof = new Geo(), det = new Geo(), hero = new Hero(), shopGl = new Hero(), rooms = new Hero(), col = buf();
   const tri = (a, b, c) => col.push(...a, ...b, ...c), quadC = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   hero.gl = shopGl; hero.rm = rooms; for (const b of J.b) {
+    const old = (OLD.houses as any)[b.i]; if (old && !b.o1) { b.o1 = old; b.c = old.c; b.x = { ...b.x, j: old.j, oh: old.oh, rc: old.rc }; if (old.lv > b.lv) { b.h += (old.lv - b.lv) * b.f; b.lv = old.lv; } } // къща от Стария град, описана по снимка
     const pf: any = DBG ? undefined : PILOT[b.i] || center(b, frontOf); if (pf) { const r = b.r[0], m = pf.m ?? (pf.e[0] === 0 && pf.e.length > 1 ? 5 : pf.e[0]), q = r[(m + 1) % r.length], fl = Math.max(at(r[m][0], r[m][1]), at((r[m][0] + q[0]) / 2, (r[m][1] + q[1]) / 2)); b.gy = fl; b.h = fl + pf.h - b.y; b.c = pf.c; if (b.kd === 'hv') b.kd = 'h2'; /* страничните стени са без цветна ивица */ }
     const s = b.s, rnd = (k: number) => { const v = Math.sin(s * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     const SC = [[.1, .8, .2], [.2, .4, 1], [1, .7, .1], [1, .2, .15]][b.src]; const pal = PAL[b.st] || PAL[4], c = DBG ? SC : b.c && /^#[0-9a-f]{6}$/i.test(b.c) ? dull(hex(b.c)) : mix(hex(pal[s % pal.length]), [.56, .53, .48], rnd(1) * .3 + (b.st === 1 ? .16 : b.st === 5 ? .2 : b.st === 4 ? .06 : 0)), S = BAY[b.kd] ? [BAY[b.kd], 1.2] : STY[b.st] || STY[4], y0 = b.y, top = y0 + b.h, q0 = b.q ? hex(b.q) : null, sun = q0 && q0[2] < q0[0] * 1.12 + .02 && q0[0] > .05 ? q0 : null, rs: any = roofStyle(b), tileC: any = DBG ? SC : pf?.roof ? hex(pf.roof) : b.x?.rc ? hex(b.x.rc) : b.rm && q0 ? b.rm === 't' ? mix(hex(TILE[s % 6]), q0.map((v: number) => v * .82), .52) : q0.map((v: number) => v * .74) : sun ? mix(hex(TILE[s % 6]), sun.map((v: number, i: number) => v * [.46, .42, .36][i]), .38) : mix(hex(TILE[s % 6]), [.35, .28, .22], rnd(2) * .35), metal = !!b.x?.rc && tileC[0] < tileC[2] * 1.3 || b.rm === 'm'; // покривът носи цвета си от въздушната снимка
     let sd = s % 997; if (b.c) for (const fr = (v: number) => v - Math.floor(v); fr(sd * .137) < .28 || fr(sd * .613) < .42;) sd++; b.sd = sd; // зададеният цвят не се сменя с тухла или втори цвят
-    const jet = b.x?.j !== 0 && b.st === 1 && b.lv >= 2 && b.h > 5 ? .42 + rnd(3) * .25 : 0, split = y0 + b.f, back = setback(b), inn: V2[] | null = back ? offset(b.r[0], -1.7) : null, terr = top - b.f; let bi = 0;
+    const jet = b.x?.j !== 0 && b.st === 1 && b.lv >= 2 && b.h > 5 ? b.x?.j ?? .42 + rnd(3) * .25 : 0, split = y0 + b.f, back = setback(b), inn: V2[] | null = back ? offset(b.r[0], -1.7) : null, terr = top - b.f; let bi = 0;
     const passY = (p: any) => p.y ? Math.min(top - .35, p.y) : Math.min(top - .35, Math.max(...p.r.map((v: V2) => at(v[0], v[1]))) + 3.3, jet ? split : 1e9);
     const wallq = (p: V2, q: V2, ya, yb, blank, v0m, ground) => {
       if (ground && b.ps) { // отвори за проходите под сградата
