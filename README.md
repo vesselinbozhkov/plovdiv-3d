@@ -82,7 +82,7 @@ Radeon RX 5600 XT, 1920×1080, движеща се камера на шест м
 Освен `npm run data` са нужни:
 
 1. `node scripts/gov.mjs`: терен, повърхнина и въздушни снимки от държавните услуги; после `scripts/ortho.py`.
-2. Архивите `buildings.zip` и `parcels.zip` от отворените данни на АГКК (област Пловдив, гр. Пловдив) в `data/raw/kais`; после `python scripts/kais.py`. Файловете за собственост не се ползват.
+2. Архивите `buildings.zip` и `parcels.zip` от отворените данни на АГКК (област Пловдив, гр. Пловдив) в `data/raw/kais`; после `python scripts/kais.py`. Файловете за собственост не се ползват. На сайта сега се казват `сгради.zip` и `поземлени имоти.zip`.
 3. Ширини: `node scripts/street-axes.mjs`, `scripts/street-learn.py`, `scripts/street-widths.py`, `scripts/street-refine.py` (в този ред).
 
 Скриптовете на Python искат `numpy`, `pillow`, `shapely` и `scikit-learn`.
