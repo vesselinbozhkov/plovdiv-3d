@@ -15,6 +15,7 @@ export class Koli {
   private voice(i: number): Voice { const { ctx, far, dry, loop, panner } = this.k, G = (v: number, to: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }, out = G(1, far), inn = G(0, dry), p = panner(5.5, out); p.connect(inn); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .2; lp.connect(p); const tg = G(0, lp), eg = G(0, lp), eng: Voice['eng'] = {}; for (const n of i > 5 ? ['a'] as const : ['b', 'd'] as const) { const g = G(n === 'a' ? 1 : 0, eg); eng[n] = { g, s: loop('motor-' + n, i * .37 % 1, g) }; } return { c: null, p, lp, out, inn, tg, eg, tyre: loop(i % 2 ? 'guma-a' : 'guma-b', i * .29 % 1, tg), eng, occ: 1, rv: 1, age: 0, dw: 0, d: 0, wait: 0 }; }
   /** Има ли сграда между ухото и колата. Гледа се над паркираните коли и оградите: те не спират звука. */
   private blocked(a: THREE.Vector3, c: Car) { const q = this.q.set(c.x, (c.y0 + c.y1) / 2 + 2.5, c.z), o = this.o.copy(a); o.y += .8; const L = q.distanceTo(o) - 2.6; if (L < 3) return false; return stena(this.w, o, this.q.sub(o).normalize(), L) < L; }
+  /** до Мильо колите се отдръпват */ duck = 1;
   has(c: Car) { return this.V.some(v => v.c === c); }
   private low(c: Car) { return (c.y0 + c.y1) / 2 < this.w.at(c.x, c.z) - 1.5; }
   update(dt: number, ear: THREE.Vector3, tr: Traffic, under: number) {
@@ -23,7 +24,7 @@ export class Koli {
     let near = 0, bus = 0; const half = this.turn & 1; /* гласовете се опресняват през кадър, половината наведнъж */ const d1 = dt; for (let vi = 0; vi < 8; vi++) {
       const v = this.V[vi], c = v.c; v.age += d1; v.wait += d1; if (!c) continue; near++; if (c.bus) bus++; if ((vi & 1) !== half) continue; const dt = v.wait; v.wait = 0; const y = (c.y0 + c.y1) / 2 + .6, dx = c.x - ear.x, dy = y - ear.y, dz = c.z - ear.z, d = Math.hypot(dx, dy, dz) || 1; if (c.dead || d > FAR + 15) { this.free(v); continue; }
       v.p.positionX.setTargetAtTime(c.x, T, .045); v.p.positionY.setTargetAtTime(y, T, .045); v.p.positionZ.setTargetAtTime(c.z, T, .045); const dop = 1 / (1 + clamp((d - (v.d || d)) / Math.max(dt, .008), -25, 25) / 343); v.d = d;
-      const edge = clamp((FAR - d) / 35), in0 = clamp(v.age / .5), g = edge * in0 * (.3 + .7 * v.occ), sp = c.v / 13; v.rv += (rev(c) - v.rv) * Math.min(1, dt * 5);
+      const edge = clamp((FAR - d) / 35), in0 = clamp(v.age / .5), g = this.duck * edge * in0 * (.3 + .7 * v.occ), sp = c.v / 13; v.rv += (rev(c) - v.rv) * Math.min(1, dt * 5);
       v.tg.gain.setTargetAtTime(g * Math.min(1.5, Math.pow(sp, 1.35)) * (c.bus ? 1.7 : 1.6), T, .06); v.tyre.playbackRate.setTargetAtTime((c.bus ? .74 : .86 + c.k * .12) * (.72 + .3 * Math.min(1.4, sp)) * dop, T, .06);
       v.eg.gain.setTargetAtTime(g * (c.bus ? .85 : .3) * (1 + 1.1 * clamp(c.ac / 1.6) + .35 * (v.rv - 1)), T, .09); for (const e of Object.values(v.eng)) e!.s.playbackRate.setTargetAtTime(v.rv * (c.bus ? 1 : .92 + c.k * .18) * dop, T, .07);
       // въздухът и сградите взимат първо високите честоти

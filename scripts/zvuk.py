@@ -133,6 +133,12 @@ def cups(D, sec=.8):
     return np.concatenate(o)
 
 
+def bell(D, k, sec=5):
+    """Един удар на камбана от мига на удара до затихването, без фона на улицата."""
+    x = clean(band(rec(D, f'fsd-{k}.wav', ch=1)[0], 110, 7000, 2), 1.3, .05); e = env(x, .01); a = max(0, int(np.argmax(e > e.max() * .3)) - int(.01 * SR)); n = int(sec * SR); y = np.pad(x[a:a + n], (0, max(0, n - len(x[a:a + n])))); t = np.arange(n) / SR; m = min(n, len(x) - a) / SR
+    return y / np.abs(y).max() * .7 * np.minimum(1, t / .003) * np.clip((m - t) / (m * .45), 0, 1) ** 1.3
+
+
 # ---------- кънтеж ----------
 def room(t60, first, lo, hi, size):
     """Отзвук на помещение: няколко ранни отражения от стените, после гъст затихващ край."""
@@ -219,4 +225,6 @@ if __name__ == '__main__':
     save('chashi', cups(D), '72k'); save('zhabi', chirps(r('pelophylax-1498305.mp3'), 4, 2.4, 700, 6000), '64k')
     save('reka', ring([(band(r('fsd-411844.wav'), 180, 7000, 2), 1)], 14, 5), '64k', .1, True); save('plisak', ring([(even(band(r('fsd-390287.wav', 4), 160, 7000, 2), 2.5), 1)], 12, 4), '64k', .1, True)
     save('vyatar', loop(band(r('vyatar.mp3', 26, 23), 170, 7500, 2), 3), '64k', .1, True)
+    save('kambani', np.concatenate([bell(D, k) for k in ('321628', '57070', '120833', '378799')]), '80k'); save('vlak', engine(D, '278176', .4, 10.5, 8, 2.5), '64k', .1, True); save('svirka', event(D, '209970', .9, 2.9, 250, 3), '64k')
+    V = rec(D, 'vltava.mp3', 61, 94); t = np.arange(V.shape[1]) / SR; save('vltava', V * np.minimum(1, t / 3) * np.clip((94 - t) / 7, 0, 1), '112k')
     for k, y in (('k-podlez', room(1.1, 5, 180, 3800, 3.2)), ('k-tunel', room(2.6, 4, 120, 2600, 9)), ('k-ulica', room(.42, 6, 250, 5200, 4.5))): save(k, y / np.abs(y).max() * .9, '96k')
