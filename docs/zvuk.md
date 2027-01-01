@@ -19,12 +19,17 @@
 
 ## Откъде са звуците
 
-Смятат се от `scripts/zvuk.py`, не са записи: стъпките, мехурчетата на фонтана, далечното движение, листата и двата отзвука.
+Смятат се от `scripts/zvuk.py`, не са записи: мехурчетата на фонтана, далечното движение, листата и двата отзвука.
 
 Записите са само CC0. В проекта влизат обработени парчета, не суровите файлове:
 
 | Име в папката | Запис | Автор | За какво |
 |---|---|---|---|
+| `R27-45.wav` | [Footsteps on Hard Surface](https://archive.org/details/Red_Library_Footsteps_4) | архив на USC (киноучилището на Университета на Южна Калифорния) | стъпки по плочи и асфалт |
+| `R11-13.wav` | [Walking Quickly on Sidewalk](https://archive.org/details/Red_Library_Footsteps_3) | USC | песъчинките по асфалта |
+| `R10-50.wav` | [Footsteps On Hard Stone](https://archive.org/details/Red_Library_Footsteps_2) | USC | стъпки по калдъръм |
+| `R10-48.wav` | [Light but Quick Steps on Ground](https://archive.org/details/Red_Library_Footsteps_2) | USC | стъпки по трева и пръст |
+| `R11-03.wav` | [Walking on Gravel](https://archive.org/details/Red_Library_Footsteps_3) | USC | стъпки по чакъл |
 | `potok.mp3` | [River water stream with high flow](https://freesound.org/people/klau78/sounds/557170/), взет от [Internet Archive](https://archive.org/details/soundica-fs-557170-river-water-stream-with-high-flow) | klau78 | водата на фонтаните |
 | `apus-749679.wav` | [бързолет, Аму, Франция](https://www.inaturalist.org/observations/169151159) | botaflo | бързолетите |
 | `apus-419335.mp3` | [бързолет, Бергамо](https://www.inaturalist.org/observations/114588956) | margherita_bg | бързолетите |

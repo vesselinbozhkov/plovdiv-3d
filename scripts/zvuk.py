@@ -2,7 +2,7 @@
 
 python scripts/zvuk.py ПАПКА_СЪС_ЗАПИСИ
 
-Стъпките, мехурчетата, далечното движение, листата и кънтежът се смятат тук. Записите (CC0) са описани в docs/zvuk.md
+Мехурчетата, далечното движение, листата и кънтежът се смятат тук. Записите (CC0) са описани в docs/zvuk.md
 и се търсят по име в папката; те се режат и смесват, суровите файлове не влизат в проекта.
 """
 import os, subprocess, sys, tempfile, wave
@@ -41,51 +41,45 @@ def add(y, at, s, wrap=False):
     if e > at: y[at:e] += s[:e - at]
 
 
-def ping(f, decay, n=None):
-    """Затихващо трептене: камъче, капка, подметка."""
-    n = n or int(SR * decay * 7); t = np.arange(n) / SR
-    return np.sin(2 * np.pi * f * t + R.uniform(0, 6.28)) * np.exp(-t / decay) * np.minimum(1, t / .0004)
-
-
 # ---------- стъпки ----------
-def strike(n, thump, body, click, decay, lo, hi):
-    """Един удар на подметката: глух натиск, тяло на настилката и сухо щракване."""
-    t = np.arange(n) / SR; f0 = R.uniform(.9, 1.1)
-    y = thump * np.sin(2 * np.pi * (95 * f0 * t + 1.1 * (1 - np.exp(-t / .012)))) * np.exp(-t / .028) * np.minimum(1, t / .002)
-    for f in (210, 340, 560, 910): y += body * R.uniform(.3, 1) * np.sin(2 * np.pi * f * f0 * R.uniform(.94, 1.06) * t + R.uniform(0, 6)) * np.exp(-t / (decay * 260 / f ** .9)) * np.minimum(1, t / .001)
-    return y + click * band(R.normal(size=n), lo, hi) * np.exp(-t / decay) * np.minimum(1, t / .0006)
+SLOT, NST = .5, 12
+#: от кои ленти и в коя секунда е ударът на петата
+STEPS = {
+    'plochi': ('R27-45', [3.02, 3.71, 4.35, 4.94, 5.56, 6.16, 6.71, 7.80, 8.32, 8.86, 9.93, 10.97]),
+    'asfalt': ('R27-45', [1.54, 2.30, 7.27, 9.40, 10.44, 11.49, 11.96, 12.52, 13.16, 13.90, 14.55, .70]),
+    'kaldaram': ('R10-50', [.84, 1.54, 2.92, 4.31, 5.05, 7.54, 8.93, 13.82, 17.48, 28.20, 29.58, 30.98]),
+    'treva': ('R10-48', [.59, 1.62, 2.11, 2.79, 3.18, 3.69, 4.23, 4.86, 5.31, 6.05, 6.78, 3.18]),
+    'chakal': ('R11-03', [1.08, 1.98, 2.93, 3.93, 4.97, 5.97, 7.00, 7.96, 8.97, 9.85, 10.65, 4.97]),
+}
+GRIT = [1.49, 2.44, 2.93, 3.43, 3.91, 4.37, 4.78, 5.33, 5.96, 6.24, 8.78, 9.12]  # R11-13: песъчинки по тротоар
 
 
-def grains(n, env, count, lo, hi, dec):
-    """Много дребни сблъсъци, по-гъсти там, където тежестта е по-голяма."""
-    y = np.zeros(n); p = env / env.sum()
-    for at in R.choice(n, count, p=p): add(y, at, ping(R.uniform(lo, hi), R.uniform(*dec)) * R.pareto(2.2) * .25)
-    return y
+def clean(x, k=1.6, floor=.08):
+    """Маха постоянното съскане и бученето на лентата: за всяка честота се вади силата ѝ в тихите мигове."""
+    N, H = 1024, 256; w = np.sqrt(np.hanning(N + 1)[:-1]); x = np.pad(x, N); m = (len(x) - N) // H; X = np.fft.rfft(np.stack([x[i * H:i * H + N] * w for i in range(m)]), axis=1); P = np.abs(X) ** 2
+    n = np.percentile(P, 20, axis=0) * 1.6; g = np.clip(1 - k * n / (P + 1e-15), floor ** 2, 1) ** .5; g = np.apply_along_axis(lambda v: np.convolve(v, [.25, .5, .25], 'same'), 1, g); g[1:-1] = (g[:-2] + 2 * g[1:-1] + g[2:]) / 4
+    y = np.zeros(len(x))
+    for i, f in enumerate(np.fft.irfft(X * g, N, axis=1)): y[i * H:i * H + N] += f * w
+    return y[N:-N] / 2
 
 
-def step(kind):
-    n = int(SR * .42); t = np.arange(n) / SR; y = np.zeros(n); toe = R.uniform(.085, .125)
-    roll = np.exp(-((t - .05) / .035) ** 2) + .7 * np.exp(-((t - toe - .03) / .035) ** 2)  # как тежестта минава от пета към пръсти
-    heel = int(.008 * SR); tip = int(toe * SR)
-    if kind == 'plochi':
-        add(y, heel, strike(n, .55, .11, .42, .011, 900, 5200)); add(y, tip, .42 * strike(n, .25, .08, .5, .014, 1200, 6500)); y += .035 * band(R.normal(size=n), 1800, 7000) * roll
-    elif kind == 'asfalt':
-        add(y, heel, strike(n, .6, .05, .26, .016, 500, 3200)); add(y, tip, .4 * strike(n, .3, .04, .36, .02, 700, 3800)); y += .07 * band(R.normal(size=n), 900, 4800) * roll; y += .10 * grains(n, roll, 26, 1800, 4800, (.0006, .002))
-    elif kind == 'kaldaram':
-        add(y, heel, strike(n, .5, .17, .46, .013, 700, 4600)); add(y, tip, .55 * strike(n, .28, .15, .5, .015, 900, 5600)); add(y, int((toe + R.uniform(.03, .06)) * SR), .2 * strike(n, .1, .14, .5, .01, 1000, 6000)); y += .06 * band(R.normal(size=n), 1200, 5200) * roll; y += .12 * grains(n, roll, 18, 1500, 4200, (.0008, .003))
-    elif kind == 'treva':
-        y += .5 * np.sin(2 * np.pi * 72 * t) * np.exp(-((t - .035) / .022) ** 2); y += .34 * band(R.normal(size=n), 500, 4200) * roll * (.5 + np.abs(band(R.normal(size=n), 20, 160)) * 5); y += .10 * grains(n, roll, 70, 1200, 5200, (.0004, .0016))
-    else:  # чакъл
-        y += .4 * np.sin(2 * np.pi * 85 * t) * np.exp(-((t - .03) / .02) ** 2); y += .16 * band(R.normal(size=n), 900, 6500) * roll; y += .5 * grains(n, roll + .03 * np.exp(-t / .15), 190, 1300, 6800, (.0006, .0032))
-    y *= np.minimum(1, (n - np.arange(n)) / (.06 * SR)); return y
+def heel(x, at, sec):
+    """Една цяла стъпка: от миг преди петата, с плавен край. Ударът се търси до 60 ms от at."""
+    a = int((at - .06) * SR); e = env(x[a:a + int(.13 * SR)], .004); a += int(np.argmax(e > e.max() * .25)) - int(.012 * SR); n = int(sec * SR); a = max(0, a); y = x[a:a + n].copy(); y = np.pad(y, (0, n - len(y)))
+    t = np.arange(n); return y * np.minimum(1, t / (.006 * SR)) * np.cos(np.clip((t - n * .5) / (n * .5), 0, 1) * np.pi / 2) ** 2
 
 
-def steps(kind, n=8):
-    """Осем различни стъпки една след друга, с еднаква сила: [t0 … t7], по .45 s."""
-    s = []
-    for _ in range(n):
-        y = band(step(kind), 45, 12000, 2); y *= .11 / np.sqrt((y[:int(.2 * SR)] ** 2).mean()); s.append(np.pad(np.tanh(y * .9) / .9, (0, int(SR * .45) - len(y))))
-    return np.concatenate(s)
+def steps(D, kind):
+    """Дванайсет истински стъпки, всяка в свое място от SLOT секунди. Малките разлики в силата им остават."""
+    f, T = STEPS[kind]; x = clean(rec(D, f + '.wav', ch=1)[0]); grit = clean(rec(D, 'R11-13.wav', ch=1)[0]) if kind == 'asfalt' else None; o = []
+    for i, at in enumerate(T):
+        y = heel(x, at, .42)
+        if kind == 'plochi': y = .75 * band(y, 60, 3600, 1) + .25 * y  # обикновена подметка, не токчета
+        elif kind == 'asfalt': g = band(heel(grit, GRIT[i], .34), 1300, 9000); y = band(y, 60, 1500, 1); y /= np.abs(y).max(); y[:len(g)] += .3 * g / np.abs(g).max()
+        elif kind == 'kaldaram': y = .6 * band(y, 60, 4200, 1) + .4 * y
+        elif kind == 'treva': y = band(y, 90, 5200, 1)
+        y = band(np.pad(y, (0, int(SLOT * SR) - len(y))), 50, 11000, 2); o.append(y / env(y, .08).max() ** .8)
+    return np.concatenate(o) / np.median([env(y, .08).max() for y in o]) * .2
 
 
 # ---------- вода ----------
@@ -181,7 +175,7 @@ def save(name, x, rate='64k', level=None, pad=False, peak=.9):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); D = sys.argv[1]
-    for k in ('plochi', 'asfalt', 'kaldaram', 'treva', 'chakal'): save('st-' + k, steps(k), '80k')
+    for k in STEPS: save('st-' + k, steps(D, k), '96k')
     r = lambda n, a=0, sec=None: rec(D, n, a, sec, 1)[0]
     f = fountain(); potok = loop(band(r('potok.mp3', 60, 16), 160, 11000, 2), 2)[:len(f)]; save('fontan', f / f.std() * .55 + potok / potok.std() * .85, '72k', .11, True)
     save('barzoleti', np.concatenate([chirps(r('apus-749679.wav'), 3, 2.4, 2800, 11500), chirps(r('apus-419335.mp3'), 1, 2.4, 2800, 11500)]), '64k')

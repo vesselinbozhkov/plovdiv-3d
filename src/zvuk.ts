@@ -1,9 +1,10 @@
 // Звукът: стъпки според настилката, градски фон според часа, дърветата, колите и хората наоколо, фонтани и кънтеж под земята.
 // Файловете са в public/zvuk; правят се от scripts/zvuk.py, източниците са в docs/zvuk.md. Зареждат се след първото „Тръгни“.
 import * as THREE from 'three'; import { inRing } from './geo'; import { U } from './materials'; import { jets } from './water'; import type { World } from './world'; import type { Player } from './player'; import type { People } from './people'; import type { Traffic } from './traffic';
-const BASE = import.meta.env.BASE_URL + 'zvuk/', KEY = 'zvuk', PAD = .25, SLOT = .45, NST = 8;
+const BASE = import.meta.env.BASE_URL + 'zvuk/', KEY = 'zvuk', PAD = .25, SLOT = .5, NST = 12;
 export type Nast = 'plochi' | 'asfalt' | 'kaldaram' | 'treva' | 'chakal';
 const STEPS: Nast[] = ['plochi', 'asfalt', 'kaldaram', 'treva', 'chakal'], FILES = [...STEPS.map(s => 'st-' + s), 'grad', 'lista', 'hora', 'shturci', 'fontan', 'barzoleti', 'vrabche', 'kos', 'k-podlez', 'k-tunel'];
+/** Меките настилки са по-тихи. */ const LOUD: Record<Nast, number> = { plochi: 1, asfalt: .85, kaldaram: 1.05, treva: .7, chakal: .95 };
 /** Вид на земята (scripts/build.mjs) → стъпка. */ const CLS: Nast[] = ['treva', 'asfalt', 'plochi', 'treva', 'kaldaram', 'chakal', 'plochi', 'asfalt', 'plochi', 'treva'];
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const inC = (x: number, z: number, R: number[][][]) => { let n = 0; for (const r of R) if (inRing(x, z, r)) n++; return n % 2 === 1; };
@@ -22,7 +23,7 @@ export function zatvoreno(w: World, x: number, y: number, z: number) {
 interface Bed { g: GainNode; to: number; now: number }
 export class Zvuk {
   vol = 70; ctx?: AudioContext; ready = false; failed = false; /** за проверките */ log = { step: 0, kind: '' as string, k: 0, road: false, pit: false, trees: 0, cars: 0, folk: 0, font: 0 };
-  private B = new Map<string, AudioBuffer>(); private out!: GainNode; /** навън: през стените под земята се чува глухо */ private far!: BiquadFilterNode; private farG!: GainNode; private dry!: GainNode; private vP!: GainNode; private vT!: GainNode; private beds: Record<string, Bed> = {}; private F: { p: PannerNode; g: GainNode; i: number }[] = []; private way = 0; private last = -1; private air = false; private vy = 0; private t = 9; private bird = 4; private chirp = 3; private kos = 12; private on = false; private enc = 0; private W: number[][];
+  private B = new Map<string, AudioBuffer>(); private out!: GainNode; /** навън: през стените под земята се чува глухо */ private far!: BiquadFilterNode; private farG!: GainNode; private dry!: GainNode; private vP!: GainNode; private vT!: GainNode; private beds: Record<string, Bed> = {}; private F: { p: PannerNode; g: GainNode; i: number }[] = []; private way = 0; private last = 0; private foot2 = 1; private next = 1; private air = false; private vy = 0; private t = 9; private bird = 4; private chirp = 3; private kos = 12; private on = false; private enc = 0; private W: number[][];
   constructor(private w: World, private pl: Player, private cam: THREE.Camera, private people: () => People | null, private traffic: () => Traffic | null) { try { const v = localStorage.getItem(KEY); if (v !== null && Number.isFinite(+v)) this.vol = clamp(+v, 0, 100); } catch { /* частен режим */ } this.W = jets(w.I.pools, (x, z) => w.at(x, z)); }
   setVol(v: number) { this.vol = v; try { localStorage.setItem(KEY, String(v)); } catch { /* частен режим */ } if (v > 0 && this.on) this.play(true); else this.level(); }
   private level() { if (this.ctx) this.out.gain.setTargetAtTime(this.on ? (this.vol / 100) ** 1.6 * 1.5 : 0, this.ctx.currentTime, .12); }
@@ -48,7 +49,9 @@ export class Zvuk {
   private call(n: string, dur: number, d: number, h: number, ref: number, gain: number, fly = false) { const p = this.cam.position, T = this.ctx!.currentTime, a = rnd(0, 6.28), q = this.panner(ref, this.far), k = Math.floor(this.B.get(n)!.duration / dur + .1), v = rnd(.95, 1.06); this.put(q, p.x + Math.cos(a) * d, p.y + h, p.z + Math.sin(a) * d); if (fly) { q.positionX.setValueAtTime(q.positionX.value, T); q.positionZ.setValueAtTime(q.positionZ.value, T); q.positionX.linearRampToValueAtTime(p.x - Math.cos(a + .6) * d, T + dur); q.positionZ.linearRampToValueAtTime(p.z - Math.sin(a + .6) * d, T + dur); } this.shot(n, Math.floor(Math.random() * k) * dur, dur, gain, v, q); setTimeout(() => q.disconnect(), dur * 1200 + 600); }
   private foot(gain: number) {
     const p = this.pl.pos, wet = this.w.ground(p.x, p.z) > this.w.at(p.x, p.z) + .3 && p.y < this.w.at(p.x, p.z) + 1.6, k = nastilka(this.w, p.x, p.y, p.z); this.log.step++; this.log.kind = wet ? 'voda' : k;
-    if (wet) { this.shot('fontan', rnd(.3, 12), .32, gain * .8, rnd(.55, .7), this.dry); return; } let i = Math.floor(Math.random() * (NST - 1)); if (i >= this.last) i++; this.last = i; this.shot('st-' + k, i * SLOT, SLOT - .01, gain * rnd(.8, 1.1), rnd(.94, 1.07), this.dry);
+    // стъпките вървят в реда, в който са записани, с рядък прескок: така левият и десният крак си отиват, а кръгът не се познава
+    this.foot2 = -this.foot2; this.last = (this.last + (Math.random() < .25 ? 2 + Math.floor(Math.random() * 4) : 1)) % NST; this.next = rnd(.96, 1.04); const c = this.ctx!, s = c.createStereoPanner(); s.pan.value = this.foot2 * .09; s.connect(this.dry); setTimeout(() => s.disconnect(), 1200);
+    if (wet) this.shot('fontan', rnd(.3, 12), .32, gain * 1.3, rnd(.55, .7), s); else this.shot('st-' + k, this.last * SLOT, SLOT - .02, gain * rnd(.86, 1.08) * LOUD[k], rnd(.97, 1.03), s);
   }
   /** Какво има наоколо; два пъти в секунда. */
   private look() {
@@ -67,7 +70,7 @@ export class Zvuk {
     if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = -m[8]; L.forwardY.value = -m[9]; L.forwardZ.value = -m[10]; L.upX.value = m[4]; L.upY.value = m[5]; L.upZ.value = m[6]; } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(-m[8], -m[9], -m[10], m[4], m[5], m[6]); }
     if ((this.t += dt) > .5) { this.t = 0; this.look(); }
     // стъпки: крачката расте със скоростта (.8 m при ходене, 1.55 m при бягане)
-    if (!pl.fly) { const v = pl.speed < 12 ? pl.speed : 0; if (pl.ground) { if (this.air && this.vy < -2.2) { this.foot(clamp(-this.vy / 6, .5, 1.2)); this.way = 0; } if (v > .25) { this.way += v * dt; const st = .55 + .18 * v - .0005 * v * v; if (this.way >= Math.max(.5, st * (v < 2.5 ? .92 : 1))) { this.way = 0; this.foot(v > 3 ? .85 : .5); } } else this.way = .35; } this.air = !pl.ground; if (this.air) this.vy = pl.vel.y; }
+    if (!pl.fly) { const v = pl.speed < 12 ? pl.speed : 0; if (pl.ground) { if (this.air && this.vy < -2.2) { this.foot(clamp(-this.vy / 7, .4, .9)); this.way = 0; } if (v > .25) { this.way += v * dt; const st = .55 + .18 * v - .0005 * v * v; if (this.way >= Math.max(.5, st * (v < 2.5 ? .92 : 1)) * this.next) { this.way = 0; this.foot(v > 3 ? .6 : .3); } } else this.way = .35; } this.air = !pl.ground; if (this.air) this.vy = pl.vel.y; }
     // под земята
     this.enc += (this.log.k - this.enc) * Math.min(1, dt * 4); const e = this.enc; this.far.frequency.setTargetAtTime(20000 * Math.pow(.035, e), T, .05); this.farG.gain.setTargetAtTime(1 - .55 * e, T, .05); this.vP.gain.setTargetAtTime(this.log.road ? 0 : e * (this.log.pit ? .12 : .55), T, .1); this.vT.gain.setTargetAtTime(this.log.road ? e * .8 : 0, T, .1);
     for (const b of Object.values(this.beds)) { b.now += (b.to - b.now) * Math.min(1, dt * .9); b.g.gain.setTargetAtTime(b.now, T, .08); }
