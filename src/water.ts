@@ -79,6 +79,14 @@ export function pools(P: any[], at: (x: number, z: number) => number, mat: THREE
   const jm = J.mesh(lit(new THREE.MeshStandardMaterial({ color: 0xf4f8fb, transparent: true, opacity: .62, roughness: .5, depthWrite: false, side: THREE.DoubleSide, vertexColors: true }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vNo=normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vNo;uniform float uTime;' + NOISE).replace('#include <map_fragment>', 'float an=atan(vNo.x,vNo.z);float st=vn(vec2(an*5.+vP.x*3.,vP.y*2.6+uTime*5.))*.6+vn(vec2(an*13.+vP.x*9.,vP.y*8.+uTime*9.))*.5;').replace('#include <color_fragment>', 'diffuseColor.a*=smoothstep(.34,.86,st)*vColor.r;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.1,.11,.12);'); }, 'jet2')); jm.castShadow = false; G.add(jm);
   return { group: G, col: R.col };
 }
+/** Къде шурти вода, за звука: [x, y, z, височина на струята]. Следва същите правила като pools. */
+export function jets(P: any[], at: (x: number, z: number) => number): number[][] {
+  const c = (r: number[][]) => [r.reduce((s, q) => s + q[0], 0) / r.length, r.reduce((s, q) => s + q[1], 0) / r.length], lake = P.find(p => p.f && p.a > 5000 && p.a < 8000), o: number[][] = [[-889, at(-889, 517), 517, 4]];
+  for (const p of P) { if (p.a < 3 || p.a > 9000) continue; const r = p.n[0], [x, z] = c(r), y = p.y ?? Math.max(...r.map((q: number[]) => at(q[0], q[1]))); if (P.some(q => q !== p && q.a > p.a * 1.3 && inRing(x, z, q.n[0]))) continue; const own = OWNP.find(q => Math.hypot(x - q.c[0], z - q.c[1]) < q.r);
+    if (own) { const J = own.jets, n = J.length; o.push([J.reduce((s, j) => s + j[0], 0) / n, y + .5, J.reduce((s, j) => s + j[1], 0) / n, Math.max(...J.map(j => j[3])) + Math.min(1.5, n * .1)]); continue; }
+    if (p === lake) { o.push([-361.4, y, 769.1, 6.5], [-329.8, y, 763.8, 4.2], [-385, y, 768, 3], [-390, y, 804, 3]); continue; } const kid = p.a > 100 && P.find(q => q !== p && q.f && q.a < p.a / 1.3 && inRing(...(c(q.n[0]) as [number, number]), r)); if (kid) { const [X, Z] = c(kid.n[0]); o.push([X, y + .9, Z, 5.6]); continue; } if (p.f) o.push([x, y, z, p.j || Math.min(7, 1.1 + Math.sqrt(p.a / Math.PI) * .55)]); }
+  return o;
+}
 /** Езерото в Цар-Симеоновата градина: кръгъл остров с осмоъгълен павилион и мостче, дъгата от струи и кръглата чаша. */
 function lakeThings(R: Mesher, jet: (x: number, y: number, z: number, h: number, w?: number) => void, y: number) {
   const ix = -378.5, iz = 750.3; R.at(ix, y, iz); R.cyl(0, -.6, 0, 5.6, 1.05, WHITE, 28); R.cyl(0, .45, 0, 4.1, .16, [.6, .57, .52], 8);
