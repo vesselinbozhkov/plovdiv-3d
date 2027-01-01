@@ -1,0 +1,46 @@
+// Плътни редици паркирани коли: запълва празнините между две успоредно паркирани коли по един и същ бордюр. Не започва нови редици: че там се паркира, показват двете съседни коли.
+// Чете и пише готовите плочки, затова се пуска след scripts/build.mjs: node scripts/parkirane.mjs [проба]. Повторното пускане първо маха колите от предишното (броят им е в "ca").
+import fs from 'node:fs'; import zlib from 'node:zlib';
+const D = 'public/data/', DRY = process.argv[2] === 'проба', H = Math.hypot, I = JSON.parse(fs.readFileSync(D + 'index.json')), FIX = JSON.parse(fs.readFileSync('data/street-fixes.json')), Q = 50, N = 258;
+const PITCH = 5.75, MIN = 9.8, MAX = 48, FULL = .9, HL = 2.36, HW = .95;
+const rnd = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+class Grid { constructor(s) { this.s = s; this.m = new Map(); } k(x, z) { return Math.floor(x / this.s) * 65536 + Math.floor(z / this.s); } put(x, z, o) { const k = this.k(x, z), a = this.m.get(k); a ? a.push(o) : this.m.set(k, [o]); } *at(x, z, r) { const s = this.s; for (let i = Math.floor((x - r) / s); i <= Math.floor((x + r) / s); i++) for (let j = Math.floor((z - r) / s); j <= Math.floor((z + r) / s); j++) { const a = this.m.get(i * 65536 + j); if (a) yield* a; } } }
+// ---- земята: разстояние до ръба на платното, отрицателно върху асфалта
+const C = new Map(), tile = (i, j) => { const k = i + '_' + j; if (C.has(k)) return C.get(k); let S = null; try { const A = zlib.gunzipSync(fs.readFileSync(`${D}ground/${k}.dat`)); S = new Int8Array(N * N); for (let q = 0; q < N; q++) { let p = 0; for (let n = 0; n < N; n++) { p = (p + A[N * N + q * N + n]) << 24 >> 24; S[q * N + n] = p; } } } catch { /* извън модела */ } C.set(k, S); return S; };
+const sd = (x, z) => { const i = Math.floor((x - I.ox) / 256), j = Math.floor((z - I.oz) / 256), S = tile(i, j); if (!S) return 9; const a = x - I.ox - i * 256 + .5, b = z - I.oz - j * 256 + .5, u = Math.min(N - 2, Math.floor(a)), v = Math.min(N - 2, Math.floor(b)), f = a - u, g = b - v, o = v * N + u; return ((S[o] * (1 - f) + S[o + 1] * f) * (1 - g) + (S[o + N] * (1 - f) + S[o + N + 1] * f) * g) / 20; };
+// ---- плочките: накрая на числата са дървета, лампи, скали, линии, коли, предмети, жици
+const T = [], cars = [], cg = new Grid(12), things = new Grid(12);
+for (const f of fs.readdirSync(D + 'tiles')) {
+  const [i, j] = f.split(/[_.]/).map(Number), X = I.ox + i * 256 + 128, Z = I.oz + j * 256 + 128, b = fs.readFileSync(D + 'tiles/' + f), L = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + L).toString()); let d = new Int32Array(b.buffer.slice(b.byteOffset + 4 + L, b.byteOffset + b.length));
+  const end = d.length - J.wr * 5 - J.pr * 4; let c1 = end; const c0 = end - J.cr * 4, old = J.ca || 0; if (old) { c1 -= old * 4; J.cr -= old; delete J.ca; }
+  const t = { f, J, X, Z, i, j, d, c1, end, old, add: [] }; T.push(t);
+  for (let p = c0; p < c1; p += 4) { const h = d[p + 2] / 100, c = { x: X + d[p] / Q, z: Z + d[p + 1] / Q, c: Math.cos(h), s: -Math.sin(h) }; cars.push(c); cg.put(c.x, c.z, c); }
+  for (let p = end, e = end + J.pr * 4; p < e; p += 4) things.put(X + d[p] / Q, Z + d[p + 1] / Q, [X + d[p] / Q, Z + d[p + 1] / Q, { 3: .7, 4: .8, 7: 1.4, 8: 1.4, 15: 1.3, 16: 1 }[d[p + 3]] ?? .35]);
+  let p = c0 - J.mk * 5 - J.rk * 3 - J.p * 3 - J.t * 4; for (let n = 0; n < J.t; n++, p += 4) things.put(X + d[p] / Q, Z + d[p + 1] / Q, [X + d[p] / Q, Z + d[p + 1] / Q, d[p + 2] === 5 ? .6 : .4]); for (let n = 0; n < J.p; n++, p += 3) things.put(X + d[p] / Q, Z + d[p + 1] / Q, [X + d[p] / Q, Z + d[p + 1] / Q, .3]);
+}
+const byTile = new Map(T.map(t => [t.i + '_' + t.j, t]));
+// ---- движението: ленти, завои, пътеки, спирки, пешеходци
+const net = JSON.parse(zlib.gunzipSync(fs.readFileSync(D + 'net.dat'))), way = new Grid(6), put = (x0, z0, x1, z1, r) => { const n = Math.max(1, Math.ceil(H(x1 - x0, z1 - z0) / .7)); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; way.put(x, z, [x, z, r]); } };
+const bus = new Set(); for (const l of net.L) if (l[7] & 2) for (const k of l[0]) bus.add(k); const nl = net.S.length - net.C.length;
+net.S.forEach(([e], i) => { let x = 0, z = 0; const con = i >= nl, c = con && net.C[i - nl], r = con ? (bus.has(c[0]) && bus.has(c[1]) ? 1.8 : 1.35) : bus.has(i) ? 1.7 : 1.38; for (let k = 0; k < e.length; k += 2) { const u = x + e[k], v = z + e[k + 1]; if (k) put(x / net.q, z / net.q, u / net.q, v / net.q, r); x = u; z = v; } });
+for (const p of net.P) { const a = p[4]; let x = 0, z = 0; for (let k = 0; k < a.length; k += 3) { const u = x + a[k], v = z + a[k + 1]; if (k) put(x / net.q, z / net.q, u / net.q, v / net.q, p[2] === 3 || p[2] === 4 ? 2 : .6); x = u; z = v; } }
+for (const x of net.X) put(x[0], x[1], x[2], x[3], 4); for (const t of net.T) way.put(t[0], t[1], [t[0], t[1], 9.5]); for (const f of net.F) things.put(f[0], f[1], [f[0], f[1], { 3: .7, 4: .8, 7: 1.4, 8: 1.4, 15: 1.3, 16: 1 }[f[3]] ?? .35]); for (const h of net.H) things.put(h[0], h[1], [h[0], h[1], .35]);
+/** Разстояние от точка до колата. */ const gap = (c, x, z) => { const a = x - c.x, b = z - c.z; return H(Math.max(0, Math.abs(a * c.c + b * c.s) - HL), Math.max(0, Math.abs(-a * c.s + b * c.c) - HW)); };
+const inRing = (x, z, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) o = !o; return o; };
+const NC = FIX.nocars || [], hand = new Grid(12); for (const q of FIX.cars || []) hand.put(q[0], q[1], q); /* „Христо Г. Данов“ е по снимки: там не се добавя */
+const why = {}, no = k => { why[k] = (why[k] || 0) + 1; return false; };
+const ok = (c, side) => {
+  for (const e of [-HL, 0, HL]) { const x = c.x + c.c * e, z = c.z + c.s * e; if (sd(x, z) > -.45) return no('извън платното'); if (sd(x - c.s * side * 2.3, z + c.c * side * 2.3) < .15) return no('вход или пряка'); }
+  for (const q of way.at(c.x, c.z, 12)) if (gap(c, q[0], q[1]) < q[2]) return no('лента, пътека или спирка'); for (const q of things.at(c.x, c.z, 4)) if (gap(c, q[0], q[1]) < q[2]) return no('предмет или дърво');
+  for (const q of cg.at(c.x, c.z, 7)) { const a = q.x - c.x, b = q.z - c.z, al = Math.abs(a * c.c + b * c.s), la = Math.abs(-a * c.s + b * c.c), co = Math.abs(q.c * c.c + q.s * c.s), si = Math.abs(-q.c * c.s + q.s * c.c); if (al < HL + co * HL + si * HW + .35 && la < HW + co * HW + si * HL + .15) return no('друга кола'); }
+  if (NC.some(q => q.c ? inRing(c.x, c.z, q.c) : H(q.x - c.x, q.z - c.z) < q.r + 2.5)) return no('забранено място'); return true;
+};
+let gaps = 0, added = 0; const seed = cars.slice();
+for (const a of seed) { let b = null, bd = MAX; for (const q of cg.at(a.x, a.z, MAX)) { if (q === a || q.n) continue; const dx = q.x - a.x, dz = q.z - a.z, al = dx * a.c + dz * a.s, la = Math.abs(-dx * a.s + dz * a.c); if (al < 3 || al > bd || la > .9 + al * .035 || Math.abs(q.c * a.c + q.s * a.s) < .94) continue; bd = al; b = q; }
+  if (!b) continue; const L = H(b.x - a.x, b.z - a.z); if (L < MIN || [...hand.at(a.x, a.z, 3)].some(q => H(q[0] - a.x, q[1] - a.z) < .5)) continue;
+  // от коя страна е бордюрът
+  const s1 = sd(a.x - a.s * 1.8, a.z + a.c * 1.8), s2 = sd(a.x + a.s * 1.8, a.z - a.c * 1.8); if (Math.max(s1, s2) < .1 || Math.abs(s1 - s2) < .5) continue; const side = s1 > s2 ? 1 : -1, n = Math.round(L / PITCH) - 1, ux = (b.x - a.x) / L, uz = (b.z - a.z) / L; if (n < 1 || L / (n + 1) < 5.2) { if (n < 2) continue; } gaps++;
+  const m = L / (n + 1) < 5.2 ? n - 1 : n, e0 = sd(a.x, a.z), e1 = sd(b.x, b.z), f = ux * a.c + uz * a.s < 0 ? -1 : 1; for (let k = 1; k <= m; k++) { const t = k / (m + 1), r0 = rnd(a.x + k, a.z), r1 = rnd(a.z, a.x + k * 7); if (r0 > FULL) continue; let x = a.x + ux * (L * t + (r1 - .5) * .3), z = a.z + uz * (L * t + (r1 - .5) * .3); const g = Math.min(-.9, e0 + (e1 - e0) * t); for (let it = 0; it < 3; it++) { const w = Math.max(-.6, Math.min(.6, g - sd(x, z))); x += -uz * side * w; z += ux * side * w; } const c = { x, z, c: ux * f, s: uz * f, n: 1 }; if (!ok(c, side)) continue; const q = byTile.get(Math.floor((x - I.ox) / 256) + '_' + Math.floor((z - I.oz) / 256)); if (!q) continue; cg.put(x, z, c); cars.push(c); added++; q.add.push(Math.round((x - q.X) * Q), Math.round((z - q.Z) * Q), Math.round(Math.atan2(-c.s, c.c) * 100), Math.floor(rnd(x, z) * 1000)); } }
+let wrote = 0; for (const t of T) { if (!t.add.length && !t.old) continue; wrote++; if (DRY) continue; const n = t.add.length / 4, J = { ...t.J, cr: t.J.cr + n }; if (n) J.ca = n; const js = Buffer.from(JSON.stringify(J)), pad = (4 - js.length % 4) % 4, d = Int32Array.from([...t.d.subarray(0, t.c1), ...t.add, ...t.d.subarray(t.end)]); fs.writeFileSync(D + 'tiles/' + t.f, Buffer.concat([Buffer.from(new Uint32Array([js.length + pad]).buffer), js, Buffer.alloc(pad, 32), Buffer.from(d.buffer)])); }
+console.log('паркирани коли', seed.length, '+', added, '; празнини', gaps, '; плочки', wrote, '; отказани:', JSON.stringify(why));
+if (process.env.PLACES) { const P = JSON.parse(fs.readFileSync('data/photo-places.json')); for (const k of process.env.PLACES.split(',')) { const near = cars.filter(c => H(c.x - P[k].x, c.z - P[k].z) < 90); console.log(k, 'коли до 90 м:', near.filter(c => !c.n).length, '+', near.filter(c => c.n).length); } }
