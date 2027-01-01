@@ -104,6 +104,25 @@ def hum(n):
 def leaves(n): a = band(tilt(n, -.4), 1500, 7500, 2); return a / a.std() * sway(n, 1.6, .45)
 
 
+# ---------- коли и автобуси ----------
+def even(x, win=.25):
+    """Изравнява силата във времето: от минаваща кола остава равен шум, а приближаването го прави играта."""
+    return x / (env(x, win) + 1e-4 * np.abs(x).max())
+
+
+def rolling(D, parts, sec=8):
+    """Гуми по асфалт: застъпени късчета от мига, в който колата е най-близо до микрофона."""
+    return ring([(even(band(rec(D, f'fsd-{k}.wav', a, d, 1)[0], 70, 9500, 2)), g) for k, a, d, g in parts], sec, .5)
+
+
+def engine(D, k, a, d, sec=6, piece=1.2): return ring([(even(band(rec(D, f'fsd-{k}.wav', a, d, 1)[0], 38, 7000, 2), .4), 1)], sec, piece)
+
+
+def event(D, k, a, d, lo=90, sec=2.2):
+    """Отделен звук (врата, въздух) без фона на записа, в място от sec секунди."""
+    x = clean(rec(D, f'fsd-{k}.wav', ch=1)[0], 1.4, .05)[int(a * SR):int((a + d) * SR)]; x = band(x, lo, 11000, 2); t = np.arange(len(x)) / SR; x *= np.minimum(1, t / .01) * np.minimum(1, (d - t).clip(0) / .25); return np.pad(x / np.abs(x).max() * .6, (0, int(sec * SR) - len(x)))
+
+
 # ---------- кънтеж ----------
 def room(t60, first, lo, hi, size):
     """Отзвук на помещение: няколко ранни отражения от стените, после гъст затихващ край."""
@@ -184,4 +203,7 @@ if __name__ == '__main__':
     save('shturci', ring([(band(r('oecan-797941.m4a'), 1900, 9000), 1), (band(r('oecan-296968.mp3'), 1900, 9000), .6), (band(r('oecan-316382.mp3'), 1900, 9000), .45)], 16, 4), '56k', .05, True)
     save('hora', voices(r('pazar.flac')), '56k', .09, True)
     save('grad', hum(24 * SR), '48k', .1, True); save('lista', leaves(12 * SR), '56k', .08, True);
+    save('guma-a', rolling(D, [('233467', 8.9, 1.5, 1), ('233465', 3.5, 1.2, .8)]), '72k', .1, True); save('guma-b', rolling(D, [('237336', 10.5, 1.5, 1), ('3184', 7.3, 1.8, .9)]), '72k', .1, True)
+    save('motor-b', engine(D, '369054', 0, None), '64k', .1, True); save('motor-d', engine(D, '401552', 1, 9), '64k', .1, True); save('motor-a', engine(D, '379383', .3, 8.6), '64k', .1, True)
+    save('vrati', np.concatenate([event(D, '379372', 0, 1.95), event(D, '379374', 0, 1.9), event(D, '360743', 23.15, 1.3, 300), event(D, '263116', 2.05, 1.1, 200)]), '72k')
     for k, y in (('k-podlez', room(1.1, 5, 180, 3800, 3.2)), ('k-tunel', room(2.6, 4, 120, 2600, 9))): save(k, y / np.abs(y).max() * .9, '96k')

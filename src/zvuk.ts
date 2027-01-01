@@ -1,9 +1,9 @@
 // Звукът: стъпки според настилката, градски фон според часа, дърветата, колите и хората наоколо, фонтани и кънтеж под земята.
 // Файловете са в public/zvuk; правят се от scripts/zvuk.py, източниците са в docs/zvuk.md. Зареждат се след първото „Тръгни“.
-import * as THREE from 'three'; import { inRing } from './geo'; import { U } from './materials'; import { jets } from './water'; import type { World } from './world'; import type { Player } from './player'; import type { People } from './people'; import type { Traffic } from './traffic';
+import * as THREE from 'three'; import { inRing } from './geo'; import { U } from './materials'; import { jets } from './water'; import { Koli } from './zvuk-koli'; import type { World } from './world'; import type { Player } from './player'; import type { People } from './people'; import type { Traffic } from './traffic';
 const BASE = import.meta.env.BASE_URL + 'zvuk/', KEY = 'zvuk', PAD = .25, SLOT = .5, NST = 12;
 export type Nast = 'plochi' | 'asfalt' | 'kaldaram' | 'treva' | 'chakal';
-const STEPS: Nast[] = ['plochi', 'asfalt', 'kaldaram', 'treva', 'chakal'], FILES = [...STEPS.map(s => 'st-' + s), 'grad', 'lista', 'hora', 'shturci', 'fontan', 'barzoleti', 'vrabche', 'kos', 'k-podlez', 'k-tunel'];
+const STEPS: Nast[] = ['plochi', 'asfalt', 'kaldaram', 'treva', 'chakal'], FILES = [...STEPS.map(s => 'st-' + s), 'grad', 'lista', 'hora', 'shturci', 'fontan', 'barzoleti', 'vrabche', 'kos', 'guma-a', 'guma-b', 'motor-b', 'motor-d', 'motor-a', 'vrati', 'k-podlez', 'k-tunel'];
 /** Меките настилки са по-тихи. */ const LOUD: Record<Nast, number> = { plochi: 1, asfalt: .85, kaldaram: 1.05, treva: .7, chakal: .95 };
 /** Вид на земята (scripts/build.mjs) → стъпка. */ const CLS: Nast[] = ['treva', 'asfalt', 'plochi', 'treva', 'kaldaram', 'chakal', 'plochi', 'asfalt', 'plochi', 'treva'];
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -22,6 +22,7 @@ export function zatvoreno(w: World, x: number, y: number, z: number) {
 
 interface Bed { g: GainNode; to: number; now: number }
 export class Zvuk {
+  koli?: Koli;
   vol = 70; ctx?: AudioContext; ready = false; failed = false; /** за проверките */ log = { step: 0, kind: '' as string, k: 0, road: false, pit: false, trees: 0, cars: 0, folk: 0, font: 0 };
   private B = new Map<string, AudioBuffer>(); private out!: GainNode; /** навън: през стените под земята се чува глухо */ private far!: BiquadFilterNode; private farG!: GainNode; private dry!: GainNode; private vP!: GainNode; private vT!: GainNode; private beds: Record<string, Bed> = {}; private F: { p: PannerNode; g: GainNode; i: number }[] = []; private way = 0; private last = 0; private foot2 = 1; private next = 1; private air = false; private vy = 0; private t = 9; private bird = 4; private chirp = 3; private kos = 12; private on = false; private enc = 0; private W: number[][];
   constructor(private w: World, private pl: Player, private cam: THREE.Camera, private people: () => People | null, private traffic: () => Traffic | null) { try { const v = localStorage.getItem(KEY); if (v !== null && Number.isFinite(+v)) this.vol = clamp(+v, 0, 100); } catch { /* частен режим */ } this.W = jets(w.I.pools, (x, z) => w.at(x, z)); }
@@ -35,10 +36,10 @@ export class Zvuk {
       const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 6; lim.release.value = .2; lim.connect(c.destination); this.out = G(0, lim); this.dry = G(1, this.out); this.farG = G(1, this.out); this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.Q.value = .3; this.far.frequency.value = 20000; this.far.connect(this.farG); this.level();
       await Promise.all(FILES.map(async n => { const r = await fetch(BASE + n + '.mp3'); if (!r.ok) throw new Error(n); this.B.set(n, await c.decodeAudioData(await r.arrayBuffer())); }));
       for (const [k, n] of [['vP', 'k-podlez'], ['vT', 'k-tunel']] as const) { const v = c.createConvolver(); v.buffer = this.B.get(n)!; v.connect(this.out); this[k] = G(0, v); this.dry.connect(this[k]); this.farG.connect(this[k]); }
-      for (const n of ['grad', 'lista', 'hora', 'shturci']) this.beds[n] = this.bed(n); for (let i = 0; i < 3; i++) this.F.push(this.spring(i)); this.ready = true;
+      for (const n of ['grad', 'lista', 'hora', 'shturci']) this.beds[n] = this.bed(n); for (let i = 0; i < 3; i++) this.F.push(this.spring(i)); this.koli = new Koli(this.w, { ctx: c, far: this.far, dry: this.dry, loop: (n, a, t) => this.loop(n, a, t), shot: (...a) => this.shot(...a), panner: (f, t) => this.panner(f, t) }); this.ready = true;
     } catch (e) { console.warn('Звукът не се зареди:', e); this.failed = true; void this.ctx?.close(); this.ctx = undefined; }
   }
-  private loop(n: string, at: number, to: AudioNode) { const s = this.ctx!.createBufferSource(), b = s.buffer = this.B.get(n)!; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + Math.round(b.duration - 2 * PAD); s.connect(to); s.start(0, PAD + at * (s.loopEnd - PAD)); }
+  private loop(n: string, at: number, to: AudioNode) { const s = this.ctx!.createBufferSource(), b = s.buffer = this.B.get(n)!; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + Math.round(b.duration - 2 * PAD); s.connect(to); s.start(0, PAD + at * (s.loopEnd - PAD)); return s; }
   /** Фон: един запис, пуснат вляво и вдясно от различно място. Звучи широко, а заема паметта на един канал. */
   private bed(n: string): Bed { const c = this.ctx!, g = c.createGain(); g.gain.value = 0; g.connect(this.far); for (const [p, a] of [[-.85, 0], [.85, .47]]) { const s = c.createStereoPanner(); s.pan.value = p; s.connect(g); this.loop(n, a, s); } return { g, to: 0, now: 0 }; }
   private panner(ref: number, to: AudioNode) { const p = this.ctx!.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.35; p.connect(to); return p; }
@@ -57,10 +58,10 @@ export class Zvuk {
   private look() {
     const p = this.pl.pos, L = this.log; let n = 0, cars = 0, folk = 0;
     for (const t of this.w.tiles) { if (!t.trees || Math.abs(t.x - p.x) > 170 || Math.abs(t.z - p.z) > 170) continue; const M = t.trees.M; for (let i = 0; i < t.trees.k.length; i++) { const d = (M[i * 16 + 12] - p.x) ** 2 + (M[i * 16 + 14] - p.z) ** 2; if (d < 1600) n += 1 - d / 1600; } }
-    for (const c of this.traffic()?.cars || []) cars += (c.bus ? 2.2 : 1) * (.35 + Math.min(1, c.v / 12)) / (1 + ((c.x - p.x) ** 2 + (c.z - p.z) ** 2) / 2500); for (const a of this.people()?.a || []) folk += 1 / (1 + ((a.x - p.x) ** 2 + (a.z - p.z) ** 2) / 200);
+    let hum = 0; for (const c of this.traffic()?.cars || []) { const q = (c.bus ? 2.2 : 1) * (.35 + Math.min(1, c.v / 12)) / (1 + ((c.x - p.x) ** 2 + (c.z - p.z) ** 2) / 2500); cars += q; if (!this.koli?.has(c)) hum += q; /* чутите поотделно не са и в общия фон */ } for (const a of this.people()?.a || []) folk += 1 / (1 + ((a.x - p.x) ** 2 + (a.z - p.z) ** 2) / 200);
     L.trees = n; L.cars = cars; L.folk = folk; const e = zatvoreno(this.w, p.x, p.y, p.z); L.k = e.k; if (e.k) { L.road = e.road; L.pit = e.pit; }
     const night = U.uNight.value, tr = clamp(n / 9), hi = clamp((p.y - 175) / 60), B = this.beds;
-    B.grad.to = (.22 + .75 * clamp(cars / 7)) * (1 - .35 * night) * (1 - .3 * hi); B.lista.to = .03 + .3 * tr + .22 * hi; B.hora.to = .55 * clamp(folk / 5) * (1 - .25 * night); B.shturci.to = night * (.08 + .5 * tr);
+    B.grad.to = (.2 + .3 * clamp(hum / 7)) * (1 - .35 * night) * (1 - .3 * hi); B.lista.to = .03 + .3 * tr + .22 * hi; B.hora.to = .55 * clamp(folk / 5) * (1 - .25 * night); B.shturci.to = night * (.08 + .5 * tr);
     // най-близките фонтани
     const N = this.W.map((w, i) => [Math.hypot(w[0] - p.x, w[2] - p.z), i]).filter(a => a[0] < 90).sort((a, b) => a[0] - b[0]).slice(0, this.F.length); L.font = N.length ? N[0][0] : 0;
     for (const f of this.F) if (f.i >= 0 && !N.some(a => a[1] === f.i)) { f.g.gain.setTargetAtTime(0, this.ctx!.currentTime, .2); f.i = -1; } for (const [d, i] of N) { let f = this.F.find(f => f.i === i); const w = this.W[i]; if (!f) { f = this.F.find(f => f.i < 0)!; f.i = i; this.put(f.p, w[0], w[1] + .6, w[2]); f.p.refDistance = 2 + w[3] * .5; } f.g.gain.setTargetAtTime(Math.min(1.5, .5 + .12 * w[3]) * clamp((90 - d) / 30), this.ctx!.currentTime, .25); }
@@ -71,6 +72,7 @@ export class Zvuk {
     if ((this.t += dt) > .5) { this.t = 0; this.look(); }
     // стъпки: крачката расте със скоростта (.8 m при ходене, 1.55 m при бягане)
     if (!pl.fly) { const v = pl.speed < 12 ? pl.speed : 0; if (pl.ground) { if (this.air && this.vy < -2.2) { this.foot(clamp(-this.vy / 7, .4, .9)); this.way = 0; } if (v > .25) { this.way += v * dt; const st = .55 + .18 * v - .0005 * v * v; if (this.way >= Math.max(.5, st * (v < 2.5 ? .92 : 1)) * this.next) { this.way = 0; this.foot(v > 3 ? .6 : .3); } } else this.way = .35; } this.air = !pl.ground; if (this.air) this.vy = pl.vel.y; }
+    const tr = this.traffic(); if (tr) this.koli?.update(dt, p, tr, this.enc);
     // под земята
     this.enc += (this.log.k - this.enc) * Math.min(1, dt * 4); const e = this.enc; this.far.frequency.setTargetAtTime(20000 * Math.pow(.035, e), T, .05); this.farG.gain.setTargetAtTime(1 - .55 * e, T, .05); this.vP.gain.setTargetAtTime(this.log.road ? 0 : e * (this.log.pit ? .12 : .55), T, .1); this.vT.gain.setTargetAtTime(this.log.road ? e * .8 : 0, T, .1);
     for (const b of Object.values(this.beds)) { b.now += (b.to - b.now) * Math.min(1, dt * .9); b.g.gain.setTargetAtTime(b.now, T, .08); }
